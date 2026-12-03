@@ -1,0 +1,41 @@
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<div class="auth">
+  <aside class="panel" aria-label="About {{ brand }}">
+    <a class="logo" routerLink="/" [attr.aria-label]="brand + ' home'">
+      <app-logo [onDark]="true" />
+      <span>{{ brand }}</span>
+    </a>
+
+    <div class="pitch">
+      <h2>Study smarter from your own PDFs.</h2>
+      <ul>
+        @for (perk of perks; track perk) {
+          <li><app-icon name="check" /> {{ perk }}</li>
+        }
+      </ul>
+    </div>
+
+    <p class="legal">© {{ year }} {{ brand }}</p>
+  </aside>
+
+  <main id="main" class="form-side">
+    <a class="back" routerLink="/"><app-icon name="back" /> Back to home</a>
+
+    <div class="wrap">
+      <a class="logo logo--mobile" routerLink="/" [attr.aria-label]="brand + ' home'">
+        <app-logo />
+        <span>{{ brand }}</span>
+      </a>
+
+      <h1>{{ heading() }}</h1>
+      @if (subheading()) {
+        <p class="sub">{{ subheading() }}</p>
+      }
+
+      <ng-content />
+
+      <p class="alt"><ng-content select="[alt]" /></p>
+    </div>
+  </main>
+</div>

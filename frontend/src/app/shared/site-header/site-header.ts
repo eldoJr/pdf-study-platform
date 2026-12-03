@@ -10,6 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { BRAND_NAME } from '../brand';
 import { Icon } from '../icon/icon';
+import { Logo } from '../logo/logo';
 
 interface NavLink {
   label: string;
@@ -24,7 +25,7 @@ interface NavLink {
 @Component({
   selector: 'app-site-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, Icon, Logo],
   templateUrl: './site-header.html',
   styleUrl: './site-header.scss',
 })

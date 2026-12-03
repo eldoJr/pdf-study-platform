@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BRAND_NAME } from '../brand';
-import { Icon } from '../icon/icon';
+import { Logo } from '../logo/logo';
 
 interface FooterColumn {
   heading: string;
@@ -11,7 +11,7 @@ interface FooterColumn {
 @Component({
   selector: 'app-site-footer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, Logo],
   templateUrl: './site-footer.html',
   styleUrl: './site-footer.scss',
 })

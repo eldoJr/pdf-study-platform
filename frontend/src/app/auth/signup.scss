@@ -1,0 +1,22 @@
+@use './form';
+
+.password-group { display: grid; gap: 0.5rem; }
+
+.rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1rem;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+
+    app-icon { font-size: 0.875rem; color: var(--color-slate-400); }
+  }
+
+  .met { color: var(--color-brand-900); }
+  .met app-icon { color: var(--color-brand-600); }
+}

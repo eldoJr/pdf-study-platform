@@ -15,7 +15,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 1.5rem;
-  block-size: var(--header-height);
+  min-block-size: var(--header-height);
 
   // Keep the row's natural width measurable.
   > * { flex-shrink: 0; white-space: nowrap; }
@@ -30,17 +30,7 @@
   text-decoration: none;
 }
 
-.logo-mark {
-  display: grid;
-  place-items: center;
-  inline-size: 2rem;
-  block-size: 2rem;
-  border: 1px solid var(--color-border-inverse);
-  border-radius: var(--radius-lg);
-  background: var(--color-brand-900);
-  box-shadow: var(--shadow-brand);
-  font-size: 1.125rem;
-}
+app-logo.logo-mark { font-size: 2rem; }
 
 .menu-button {
   display: inline-flex;
@@ -164,4 +154,24 @@
 @media (forced-colors: active) {
   :host { border-block-end-color: CanvasText; }
   .site-menu { border-color: CanvasText; }
+}
+
+// Transparent over the hero, solid once the page scrolls. Where scroll-driven animations
+// are unsupported (or motion is reduced) the header simply stays in its solid state.
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    :host {
+      animation: header-solid linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 120px;
+    }
+  }
+}
+
+@keyframes header-solid {
+  from {
+    background-color: transparent;
+    border-block-end-color: transparent;
+    backdrop-filter: none;
+  }
 }

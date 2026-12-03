@@ -1,11 +1,12 @@
 <section class="section" id="faq" aria-labelledby="faq-title">
-  <div class="container narrow">
-    <div class="section-head">
+  <div class="container faq-grid">
+    <div class="intro reveal">
       <span class="eyebrow">FAQ</span>
       <h2 class="section-title" id="faq-title">Questions, answered</h2>
+      <p class="section-lead">Everything worth knowing before you upload your first PDF.</p>
     </div>
 
-    <div class="list">
+    <div class="list reveal">
       @for (item of items; track item.q; let i = $index) {
         <div class="item">
           <h3>

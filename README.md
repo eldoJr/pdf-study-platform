@@ -1,4 +1,4 @@
-# PDF Study Platform
+# Lumina
 
 - `frontend/`: Angular app
 - `backend/`: Python + FastAPI

@@ -1,0 +1,46 @@
+<div class="field" [class.invalid]="error()">
+  <label [for]="id()">{{ label() }}</label>
+
+  <div class="control">
+    <input
+      [id]="id()"
+      [name]="id()"
+      [type]="inputType()"
+      [formControl]="control()"
+      [attr.autocomplete]="autocomplete()"
+      [attr.autocapitalize]="type() === 'email' ? 'none' : null"
+      [attr.autocorrect]="type() === 'email' ? 'off' : null"
+      [attr.spellcheck]="type() === 'email' ? 'false' : null"
+      [attr.inputmode]="type() === 'email' ? 'email' : null"
+      aria-required="true"
+      [attr.aria-invalid]="error() ? 'true' : null"
+      [attr.aria-describedby]="describedBy()"
+    />
+
+    @if (type() === 'password') {
+      <button
+        type="button"
+        class="toggle"
+        [attr.aria-pressed]="revealed()"
+        [attr.aria-label]="revealed() ? 'Hide password' : 'Show password'"
+        [attr.aria-describedby]="id() + '-reveal-warning'"
+        (click)="revealed.set(!revealed())"
+      >
+        <app-icon [name]="revealed() ? 'eyeOff' : 'eye'" />
+      </button>
+      <span class="visually-hidden" [id]="id() + '-reveal-warning'">
+        Warning: this shows your password on the screen.
+      </span>
+    }
+  </div>
+
+  @if (hint()) {
+    <p class="hint" [id]="id() + '-hint'">{{ hint() }}</p>
+  }
+
+  <p class="error" [id]="id() + '-error'" aria-live="polite">
+    @if (error(); as message) {
+      <app-icon name="alert" /> {{ message }}
+    }
+  </p>
+</div>

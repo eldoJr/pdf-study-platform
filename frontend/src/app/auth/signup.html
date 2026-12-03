@@ -1,0 +1,56 @@
+<app-auth-layout heading="Create your account" subheading="Start turning your PDFs into study material.">
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate aria-label="Create your account">
+    @if (serverError(); as message) {
+      <div class="banner" role="alert"><app-icon name="alert" /> {{ message }}</div>
+    }
+
+    <app-field
+      id="signup-name"
+      label="Full name"
+      autocomplete="name"
+      [control]="form.controls.name"
+      [messages]="nameMessages"
+      [submitted]="submitted()"
+    />
+
+    <app-field
+      id="signup-email"
+      label="Email"
+      type="email"
+      autocomplete="email"
+      [control]="form.controls.email"
+      [messages]="emailMessages"
+      [submitted]="submitted()"
+    />
+
+    <div class="password-group">
+      <app-field
+        id="signup-password"
+        label="Password"
+        type="password"
+        autocomplete="new-password"
+        [control]="form.controls.password"
+        [messages]="passwordMessages"
+        [submitted]="submitted()"
+      />
+
+      <ul class="rules" aria-label="Password requirements">
+        @for (rule of rules(); track rule.label) {
+          <li [class.met]="rule.met">
+            <app-icon [name]="rule.met ? 'check' : 'close'" />
+            {{ rule.label }}
+            <span class="visually-hidden">{{ rule.met ? '(met)' : '(not met yet)' }}</span>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <button class="btn btn--primary submit" type="submit" [disabled]="submitting()" [attr.aria-busy]="submitting()">
+      {{ submitting() ? 'Creating your account…' : 'Create account' }}
+    </button>
+  </form>
+
+  <ng-container alt>
+    Already have an account? <a routerLink="/login">Sign in</a>
+  </ng-container>
+</app-auth-layout>

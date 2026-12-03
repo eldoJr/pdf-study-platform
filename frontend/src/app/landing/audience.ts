@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { Icon, IconName } from '../shared/icon/icon';
 
 @Component({
   selector: 'app-audience',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon],
+  imports: [Icon],
   templateUrl: './audience.html',
   styleUrl: './audience.scss',
 })

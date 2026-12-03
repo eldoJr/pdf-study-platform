@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-app = FastAPI(title="PDF Study Platform")
+app = FastAPI(title="Lumina API")
 
 
 @app.get("/health")

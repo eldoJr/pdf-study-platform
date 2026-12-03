@@ -1,7 +1,7 @@
 <header class="site-header">
   <div class="header-inner container" #inner>
     <a class="logo" routerLink="/" [attr.aria-label]="brand + ' home'">
-      <span class="logo-mark"><app-icon name="book" /></span>
+      <app-logo class="logo-mark" [onDark]="true" />
       <span class="logo-text">{{ brand }}</span>
     </a>
 

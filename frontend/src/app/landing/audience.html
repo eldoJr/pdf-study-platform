@@ -1,13 +1,13 @@
 <section class="section aud" id="who-its-for" aria-labelledby="aud-title">
   <div class="container">
-    <div class="section-head">
+    <div class="section-head reveal">
       <span class="eyebrow">Who it’s for</span>
       <h2 class="section-title" id="aud-title">Made for anyone who learns from documents</h2>
     </div>
 
     <ul class="groups">
       @for (g of groups; track g.title) {
-        <li class="group">
+        <li class="group reveal">
           <span class="icon"><app-icon [name]="g.icon" /></span>
           <h3>{{ g.title }}</h3>
           <p>{{ g.text }}</p>
@@ -19,9 +19,5 @@
         </li>
       }
     </ul>
-
-    <p class="more">
-      <a class="btn btn--outline" routerLink="/signup">Create a free account <app-icon name="arrow" /></a>
-    </p>
   </div>
 </section>

@@ -1,11 +1,22 @@
 :host { display: block; }
 
-.how { background: var(--color-surface); border-block: 1px solid var(--color-border); }
+.how {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(50rem 24rem at 50% 0%, rgb(16 185 129 / 0.22), transparent 70%),
+    var(--color-brand-950);
+  color: var(--color-text-inverse);
+}
+
+.on-dark {
+  .eyebrow { color: var(--color-brand-400); }
+  .section-lead { color: var(--color-text-inverse-muted); }
+}
 
 .steps {
   display: grid;
-  gap: 1.5rem;
-  counter-reset: step;
+  gap: 2.5rem;
 }
 
 @media (min-width: 52rem) {
@@ -14,13 +25,34 @@
 
 .step {
   position: relative;
-  padding: 1.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-2xl);
-  background: var(--color-bg);
+  padding-block-start: 1.75rem;
+  border-block-start: 1px solid rgb(255 255 255 / 0.18);
+
+  // accent segment over the hairline
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block-start: -1px;
+    inset-inline-start: 0;
+    inline-size: 3rem;
+    block-size: 2px;
+    background: var(--color-brand-400);
+  }
 
   h3 { margin-block: 1.25rem 0.5rem; font-size: var(--text-xl); font-weight: var(--font-weight-semibold); letter-spacing: var(--tracking-tight); }
-  p { color: var(--color-text-muted); font-size: var(--text-sm); text-wrap: pretty; }
+  p { max-inline-size: 22rem; color: var(--color-text-inverse-muted); font-size: var(--text-sm); text-wrap: pretty; }
+}
+
+.num {
+  position: absolute;
+  inset-block-start: 1.25rem;
+  inset-inline-end: 0;
+  font-size: clamp(2.5rem, 2rem + 2vw, 3.5rem);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  letter-spacing: var(--tracking-tight);
+  color: rgb(255 255 255 / 0.1);
+  font-variant-numeric: tabular-nums;
 }
 
 .icon {
@@ -28,18 +60,9 @@
   place-items: center;
   inline-size: 3rem;
   block-size: 3rem;
+  border: 1px solid rgb(167 243 208 / 0.25);
   border-radius: var(--radius-xl);
-  background: var(--color-brand-950);
+  background: rgb(255 255 255 / 0.06);
   color: var(--color-brand-400);
   font-size: 1.5rem;
-}
-
-.num {
-  position: absolute;
-  inset-block-start: 1.5rem;
-  inset-inline-end: 1.5rem;
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-slate-400);
-  &::before { content: '0'; }
 }

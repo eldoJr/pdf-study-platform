@@ -1,0 +1,35 @@
+<app-auth-layout heading="Welcome back" subheading="Sign in to continue studying.">
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate aria-label="Sign in">
+    @if (serverError(); as message) {
+      <div class="banner" role="alert"><app-icon name="alert" /> {{ message }}</div>
+    }
+
+    <app-field
+      id="login-email"
+      label="Email"
+      type="email"
+      autocomplete="username"
+      [control]="form.controls.email"
+      [messages]="emailMessages"
+      [submitted]="submitted()"
+    />
+
+    <app-field
+      id="login-password"
+      label="Password"
+      type="password"
+      autocomplete="current-password"
+      [control]="form.controls.password"
+      [messages]="passwordMessages"
+      [submitted]="submitted()"
+    />
+
+    <button class="btn btn--primary submit" type="submit" [disabled]="submitting()" [attr.aria-busy]="submitting()">
+      {{ submitting() ? 'Signing in…' : 'Sign in' }}
+    </button>
+  </form>
+
+  <ng-container alt>
+    New to Lumina? <a routerLink="/signup">Create an account</a>
+  </ng-container>
+</app-auth-layout>

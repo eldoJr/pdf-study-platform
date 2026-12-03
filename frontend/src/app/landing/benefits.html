@@ -1,6 +1,6 @@
 <section class="section" id="benefits" aria-labelledby="benefits-title">
   <div class="container">
-    <div class="section-head">
+    <div class="section-head reveal">
       <span class="eyebrow">Why it works</span>
       <h2 class="section-title" id="benefits-title">Everything you need to learn from a PDF</h2>
       <p class="section-lead">
@@ -9,14 +9,74 @@
       </p>
     </div>
 
-    <ul class="bento">
-      @for (item of items; track item.title) {
-        <li class="card" [class.wide]="item.wide">
-          <span class="icon"><app-icon [name]="item.icon" /></span>
-          <h3>{{ item.title }}</h3>
-          <p>{{ item.text }}</p>
-        </li>
-      }
-    </ul>
+    <div class="bento">
+      <article class="card card--a reveal">
+        <div class="text">
+          <h3>Read and ask in the same place</h3>
+          <p>
+            Open your PDF next to the chat. Click a cited page in an answer and the viewer takes you
+            straight to it, so you can check the source in seconds.
+          </p>
+        </div>
+        <div class="visual split" aria-hidden="true">
+          <div class="v-page">
+            <span class="ln w90"></span><span class="ln w100"></span><span class="ln hl w80"></span>
+            <span class="ln hl w95"></span><span class="ln w60"></span><span class="ln w100"></span>
+          </div>
+          <div class="v-chat">
+            <span class="v-bubble">Summarise this section</span>
+            <span class="v-answer">The inner membrane makes most of the ATP. <b>p. 14</b></span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card card--b reveal">
+        <div class="text">
+          <h3>Answers you can verify</h3>
+          <p>Responses come from your document and point to the pages they used.</p>
+        </div>
+        <div class="visual quote" aria-hidden="true">
+          <span class="v-quote">“…the inner membrane folds into cristae…”</span>
+          <span class="v-cites"><b>p. 12</b><b>p. 14</b><b>p. 15</b></span>
+        </div>
+      </article>
+
+      <article class="card card--c reveal">
+        <div class="text">
+          <h3>One upload, four study modes</h3>
+          <p>Chat, summaries, flashcards and quizzes all use the same file.</p>
+        </div>
+        <ul class="visual modes" aria-hidden="true">
+          <li><app-icon name="message" /> Chat</li>
+          <li><app-icon name="file" /> Summaries</li>
+          <li><app-icon name="layers" /> Flashcards</li>
+          <li><app-icon name="quiz" /> Quizzes</li>
+        </ul>
+      </article>
+
+      <article class="card card--d reveal">
+        <div class="text">
+          <h3>See your progress</h3>
+          <p>A dashboard shows what you have studied and which topics need another pass.</p>
+        </div>
+        <ul class="visual bars" aria-hidden="true">
+          <li><span>Cells</span><i style="--v: 90%"></i></li>
+          <li><span>Genetics</span><i style="--v: 64%"></i></li>
+          <li><span>Evolution</span><i style="--v: 32%"></i></li>
+        </ul>
+      </article>
+
+      <article class="card card--e reveal">
+        <div class="text">
+          <h3>A library for every course</h3>
+          <p>Keep documents and the study sets built from them in one place.</p>
+        </div>
+        <ul class="visual files" aria-hidden="true">
+          <li><app-icon name="file" /> Biology – Ch. 4 <em>Chat</em></li>
+          <li><app-icon name="file" /> Economics – Ch. 2 <em>Quiz</em></li>
+          <li><app-icon name="file" /> Chemistry notes <em>Cards</em></li>
+        </ul>
+      </article>
+    </div>
   </div>
 </section>

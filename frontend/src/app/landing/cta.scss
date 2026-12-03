@@ -8,9 +8,9 @@
   overflow: hidden;
   padding: clamp(2.5rem, 7vw, 5rem) clamp(1.5rem, 5vw, 4rem);
   border-radius: var(--radius-3xl);
-  background: var(--gradient-hero);
-  background-size: 300% 300%;
-  animation: flow 20s ease infinite;
+  background:
+    radial-gradient(36rem 16rem at 50% 0%, rgb(16 185 129 / 0.4), transparent 70%),
+    var(--gradient-hero);
   color: var(--color-text-inverse);
   text-align: center;
 
@@ -19,16 +19,16 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    background-image: radial-gradient(rgb(52 211 153 / 0.2) 1px, transparent 1px);
+    background-image: radial-gradient(rgb(52 211 153 / 0.22) 1px, transparent 1px);
     background-size: 24px 24px;
-    mask-image: radial-gradient(ellipse at center, #000 20%, transparent 75%);
+    mask-image: radial-gradient(ellipse at center, #000 10%, transparent 70%);
   }
 
   h2 {
     font-size: clamp(2rem, 1.3rem + 2.6vw, 3.25rem);
     font-weight: var(--font-weight-bold);
     line-height: 1.1;
-    letter-spacing: var(--tracking-tight);
+    letter-spacing: -0.03em;
     text-wrap: balance;
   }
 
@@ -36,8 +36,6 @@
 }
 
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-block-start: 2rem; }
-
-@keyframes flow { 50% { background-position: 100% 50%; } }
 
 @media (forced-colors: active) {
   .band { forced-color-adjust: none; }
