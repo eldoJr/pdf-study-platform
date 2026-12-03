@@ -1,0 +1,31 @@
+<section class="section" id="faq" aria-labelledby="faq-title">
+  <div class="container narrow">
+    <div class="section-head">
+      <span class="eyebrow">FAQ</span>
+      <h2 class="section-title" id="faq-title">Questions, answered</h2>
+    </div>
+
+    <div class="list">
+      @for (item of items; track item.q; let i = $index) {
+        <div class="item">
+          <h3>
+            <button
+              type="button"
+              class="trigger"
+              [id]="'faq-q-' + i"
+              [attr.aria-expanded]="open() === i"
+              [attr.aria-controls]="'faq-a-' + i"
+              (click)="toggle(i)"
+            >
+              <span>{{ item.q }}</span>
+              <app-icon name="chevron" />
+            </button>
+          </h3>
+          <div class="answer" role="region" [id]="'faq-a-' + i" [attr.aria-labelledby]="'faq-q-' + i" [hidden]="open() !== i">
+            <p>{{ item.a }}</p>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</section>

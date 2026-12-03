@@ -1,0 +1,33 @@
+<header class="site-header">
+  <div class="header-inner container" #inner>
+    <a class="logo" routerLink="/" [attr.aria-label]="brand + ' home'">
+      <span class="logo-mark"><app-icon name="book" /></span>
+      <span class="logo-text">{{ brand }}</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Primary">
+      <button
+        class="menu-button"
+        type="button"
+        popovertarget="site-menu"
+        popovertargetaction="toggle"
+        aria-controls="site-menu"
+      >
+        <app-icon name="menu" />
+        <span>Menu</span>
+      </button>
+
+      <ul id="site-menu" class="site-menu" popover="auto" #menu (click)="closeMenu($event)">
+        @for (link of links; track link.href) {
+          <li><a class="nav-link" [href]="link.href">{{ link.label }}</a></li>
+        }
+        <li class="nav-actions">
+          <a class="nav-link" routerLink="/login">Sign in</a>
+          <a class="btn btn--light cta" routerLink="/signup">
+            Get started <app-icon name="arrow" />
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>

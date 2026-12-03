@@ -1,0 +1,73 @@
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero-bg" aria-hidden="true"></div>
+
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <p class="pill"><app-icon name="sparkles" /> AI study tools for your own PDFs</p>
+      <h1 id="hero-title">Turn any PDF into a study session</h1>
+      <p class="lead">
+        Upload your lecture slides, textbooks or papers. Ask questions, then study with summaries,
+        flashcards and quizzes built from the pages you actually need to learn.
+      </p>
+      <div class="actions">
+        <a class="btn btn--light btn--lg" routerLink="/signup">
+          Upload your first PDF <app-icon name="arrow" />
+        </a>
+        <a class="btn btn--outline-light btn--lg" href="/#how-it-works">See how it works</a>
+      </div>
+    </div>
+
+    <!-- Decorative product preview; the label describes it for assistive technology. -->
+    <div
+      class="workspace"
+      role="img"
+      aria-label="Preview of the study workspace: a PDF page on the left and a chat on the right, where an answer about mitochondria cites page 14."
+    >
+      <div class="window">
+        <div class="window-bar">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="file"><app-icon name="file" /> Cell Biology – Chapter 4.pdf</span>
+        </div>
+
+        <div class="window-body">
+          <div class="page">
+            <p class="page-heading">4.2 The mitochondrion</p>
+            <span class="line w-100"></span>
+            <span class="line w-90"></span>
+            <span class="line w-95"></span>
+            <span class="line mark w-100"></span>
+            <span class="line mark w-85"></span>
+            <span class="line w-60"></span>
+            <span class="line w-100"></span>
+            <span class="line w-90"></span>
+            <span class="line w-40"></span>
+            <span class="page-no">14</span>
+          </div>
+
+          <div class="chat">
+            <p class="bubble user">What does the mitochondrion do?</p>
+            <p class="bubble ai">
+              It produces most of the cell’s ATP through oxidative phosphorylation across the inner
+              membrane.
+              <span class="cite"><app-icon name="link" /> Page 14</span>
+            </p>
+            <div class="chips">
+              <span>Make flashcards</span>
+              <span>Quiz me</span>
+            </div>
+            <div class="input">Ask a follow-up…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container formats">
+    <p>Built for the PDFs you study from</p>
+    <ul>
+      @for (f of formats; track f) {
+        <li>{{ f }}</li>
+      }
+    </ul>
+  </div>
+</section>

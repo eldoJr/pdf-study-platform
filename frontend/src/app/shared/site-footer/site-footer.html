@@ -1,0 +1,32 @@
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="brand-block">
+        <a class="logo" routerLink="/" [attr.aria-label]="brand + ' home'">
+          <span class="logo-mark"><app-icon name="book" /></span>
+          <span>{{ brand }}</span>
+        </a>
+        <p>Turn the PDFs you already have into a place to ask questions, review and practise.</p>
+      </div>
+
+      @for (col of columns; track col.heading) {
+        <nav [attr.aria-label]="col.heading">
+          <h2 class="col-heading">{{ col.heading }}</h2>
+          <ul>
+            @for (link of col.links; track link.label) {
+              <li>
+                @if (link.route) {
+                  <a [routerLink]="link.href">{{ link.label }}</a>
+                } @else {
+                  <a [href]="link.href">{{ link.label }}</a>
+                }
+              </li>
+            }
+          </ul>
+        </nav>
+      }
+    </div>
+
+    <p class="legal">© {{ year }} {{ brand }}. All rights reserved.</p>
+  </div>
+</footer>

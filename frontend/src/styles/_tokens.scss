@@ -1,0 +1,105 @@
+// Design tokens sourced from the Dayta Analytics template
+// (dayta-analytics.aura.build). Values are Tailwind v3 defaults
+// the template uses: emerald, slate, stone, rose, cyan.
+:root {
+  // Brand (emerald)
+  --color-brand-50: #ecfdf5;
+  --color-brand-100: #d1fae5;
+  --color-brand-200: #a7f3d0;
+  --color-brand-400: #34d399;
+  --color-brand-500: #10b981;
+  --color-brand-600: #059669;
+  --color-brand-700: #047857;
+  --color-brand-900: #064e3b;
+  --color-brand-950: #022c22;
+
+  // Neutrals (slate)
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-900: #0f172a;
+  --color-slate-950: #020617;
+
+  // Semantic surfaces and text
+  --color-bg: #fafaf9;            // stone-50, page background
+  --color-surface: #ffffff;
+  --color-surface-muted: var(--color-slate-50);
+  --color-surface-inverse: var(  --color-surf950);
+  --color-text: var(--color-slate-900);
+  --color-text-muted: var(--color-slate-500);
+  --color-text-subtle: var(--color-slate-400);
+  --color-text-inverse: #ffffff;
+  --color-text-inverse-muted: rgb(255 255 255 / 0.7);
+  --color-border: var(--color-slate-100);
+  --color-border-strong: var(--color-slate-200);
+  --color-border-inverse: rgb(255 255 255 / 0.1);
+  --color-primary: var(--color-brand-700); // 5.5:1 on white; brand-600 is only 3.8:1
+  --color-primary-contrast: #ffffff;
+  --color-focus-ring: rgb(16 185 129 / 0.3);
+
+  // Status
+  --color-danger: #f43f5e;        // rose-500
+  --color-danger-bg: #fff1f2;     // rose-50
+  --color-danger-border: #ffe4e6; // rose-100
+  --color-info: #06b6d4;          // cyan-500
+  --color-info-bg: #cffafe;       // cyan-100
+  --color-info-text: #0e7490;     // cyan-700
+  --color-link-accent: #3b82f6;   // blue-500
+
+  // Typography
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-weight-light: 300;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --tracking-tight: -0.025em;
+  --tracking-wide: 0.025em;
+  --tracking-wider: 0.05em;
+  --tracking-widest: 0.1em;
+  --text-2xs: 0.625rem;  // 10px
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+  --text-5xl: 3rem;
+
+  // Radius
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+  --radius-full: 9999px;
+
+  // Shadows
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-card-hover: 0 10px 40px -10px rgb(0 0 0 / 0.05);
+  --shadow-brand: 0 10px 15px -3px rgb(16 185 129 / 0.2);
+
+  // Layout
+  --container-max: 80rem;  // max-w-7xl
+  --gutter: 1rem;
+  --gutter-lg: 3rem;
+  --gutter-x: clamp(1rem, 4vw, 3rem);
+  --header-height: 4.5rem;
+
+  // Motion
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.3s ease;
+
+  // Gradients
+  --gradient-hero: linear-gradient(135deg, #022c22 0%, #064e3b 25%, #065f46 50%, #047857 75%, #022c22 100%);
+  --gradient-glow: radial-gradient(ellipse at center, rgb(52 211 153 / 0.15) 0%, rgb(16 185 129 / 0) 70%);
+}

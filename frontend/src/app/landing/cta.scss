@@ -1,0 +1,44 @@
+:host { display: block; }
+
+.cta-wrap { padding-block: 0 clamp(4rem, 8vw, 7rem); }
+
+.band {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(2.5rem, 7vw, 5rem) clamp(1.5rem, 5vw, 4rem);
+  border-radius: var(--radius-3xl);
+  background: var(--gradient-hero);
+  background-size: 300% 300%;
+  animation: flow 20s ease infinite;
+  color: var(--color-text-inverse);
+  text-align: center;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: radial-gradient(rgb(52 211 153 / 0.2) 1px, transparent 1px);
+    background-size: 24px 24px;
+    mask-image: radial-gradient(ellipse at center, #000 20%, transparent 75%);
+  }
+
+  h2 {
+    font-size: clamp(2rem, 1.3rem + 2.6vw, 3.25rem);
+    font-weight: var(--font-weight-bold);
+    line-height: 1.1;
+    letter-spacing: var(--tracking-tight);
+    text-wrap: balance;
+  }
+
+  p { max-inline-size: 32rem; margin: 1rem auto 0; color: var(--color-text-inverse-muted); text-wrap: pretty; }
+}
+
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-block-start: 2rem; }
+
+@keyframes flow { 50% { background-position: 100% 50%; } }
+
+@media (forced-colors: active) {
+  .band { forced-color-adjust: none; }
+}

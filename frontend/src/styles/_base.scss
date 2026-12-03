@@ -1,0 +1,39 @@
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-block-start: calc(var(--header-height) + 1rem);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  background: var(--color-bg);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+:where(h1, h2, h3, h4, p, ul, ol, figure, blockquote) { margin: 0; }
+:where(ul, ol) { padding: 0; list-style: none; }
+:where(button, input, textarea, select) { font: inherit; color: inherit; }
+:where(img, svg) { display: block; max-inline-size: 100%; }
+:where(a) { color: inherit; }
+
+::selection { background: rgb(16 185 129 / 0.3); }
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

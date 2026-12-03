@@ -1,0 +1,22 @@
+<section class="section" id="benefits" aria-labelledby="benefits-title">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Why it works</span>
+      <h2 class="section-title" id="benefits-title">Everything you need to learn from a PDF</h2>
+      <p class="section-lead">
+        Reading, questions, revision and practice live in one workspace, so you spend your time
+        learning instead of switching tools.
+      </p>
+    </div>
+
+    <ul class="bento">
+      @for (item of items; track item.title) {
+        <li class="card" [class.wide]="item.wide">
+          <span class="icon"><app-icon [name]="item.icon" /></span>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.text }}</p>
+        </li>
+      }
+    </ul>
+  </div>
+</section>

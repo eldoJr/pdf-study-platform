@@ -1,0 +1,20 @@
+<section class="section how" id="how-it-works" aria-labelledby="how-title">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">How it works</span>
+      <h2 class="section-title" id="how-title">From PDF to study plan in three steps</h2>
+      <p class="section-lead">No setup, no copying notes. Start with the file you already have.</p>
+    </div>
+
+    <ol class="steps">
+      @for (s of steps; track s.title; let i = $index) {
+        <li class="step">
+          <span class="num" aria-hidden="true">{{ i + 1 }}</span>
+          <span class="icon"><app-icon [name]="s.icon" /></span>
+          <h3>{{ s.title }}</h3>
+          <p>{{ s.text }}</p>
+        </li>
+      }
+    </ol>
+  </div>
+</section>
