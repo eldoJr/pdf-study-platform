@@ -21,6 +21,7 @@ body {
 :where(h1, h2, h3, h4, p, ul, ol, figure, blockquote) { margin: 0; }
 :where(ul, ol) { padding: 0; list-style: none; }
 :where(button, input, textarea, select) { font: inherit; color: inherit; }
+:where(input, textarea, select) { box-sizing: border-box; }
 :where(img, svg) { display: block; max-inline-size: 100%; }
 :where(a) { color: inherit; }
 

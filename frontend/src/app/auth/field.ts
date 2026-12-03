@@ -15,7 +15,7 @@ import { Icon } from '../shared/icon/icon';
 })
 export class Field {
   readonly control = input.required<FormControl<string>>();
-  readonly id = input.required<string>();
+  readonly fieldId = input.required<string>();
   readonly label = input.required<string>();
   readonly type = input<'text' | 'email' | 'password'>('text');
   readonly autocomplete = input.required<string>();
@@ -37,6 +37,6 @@ export class Field {
   }
 
   protected describedBy(): string {
-    return [this.hint() ? this.id() + '-hint' : '', this.id() + '-error'].filter(Boolean).join(' ');
+    return [this.hint() ? this.fieldId() + '-hint' : '', this.fieldId() + '-error'].filter(Boolean).join(' ');
   }
 }
