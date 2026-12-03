@@ -1,0 +1,41 @@
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<div class="shell">
+  <aside class="side">
+    <a class="logo" routerLink="/dashboard" [attr.aria-label]="brand + ' dashboard'">
+      <app-logo [onDark]="true" />
+      <span>{{ brand }}</span>
+    </a>
+
+    <nav class="nav" aria-label="Main">
+      <ul>
+        @for (link of links; track link.path) {
+          <li>
+            <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+              <app-icon [name]="link.icon" />
+              <span>{{ link.label }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </nav>
+
+    <div class="account">
+      <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+      <div class="who">
+        <p class="name">{{ user()?.name }}</p>
+        <p class="email">{{ user()?.email }}</p>
+      </div>
+      <button type="button" class="signout" (click)="signOut()">
+        <app-icon name="logout" />
+        <span class="signout-label">Sign out</span>
+      </button>
+    </div>
+  </aside>
+
+  <main id="main" class="content">
+    <div class="inner">
+      <router-outlet />
+    </div>
+  </main>
+</div>

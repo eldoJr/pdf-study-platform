@@ -1,5 +1,12 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
+import { catchError, finalize, Observable, of, tap } from 'rxjs';
+
+export interface User {
+  id: number;
+  name: string;
+  email: string;
+}
 
 export interface SignUpRequest {
   name: string;
@@ -13,19 +20,44 @@ export interface SignInRequest {
 }
 
 /**
- * Talks to the FastAPI backend. Expected contract (not implemented server-side yet):
- *   POST /api/auth/signup  { name, email, password } -> 201, or 409 when the email is taken, 422 on invalid input
- *   POST /api/auth/login   { email, password }       -> 200, or 401 on bad credentials
+ * Talks to the FastAPI auth endpoints. The session lives in an HttpOnly cookie, so the app
+ * never handles the token itself; it only keeps the signed-in user for display.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private restored = false;
 
-  signUp(body: SignUpRequest) {
-    return this.http.post<void>('/api/auth/signup', body);
+  readonly user = signal<User | null>(null);
+
+  signUp(body: SignUpRequest): Observable<User> {
+    return this.http.post<User>('/api/auth/signup', body).pipe(tap((u) => this.setUser(u)));
   }
 
-  signIn(body: SignInRequest) {
-    return this.http.post<void>('/api/auth/login', body);
+  signIn(body: SignInRequest): Observable<User> {
+    return this.http.post<User>('/api/auth/login', body).pipe(tap((u) => this.setUser(u)));
+  }
+
+  /** Looks up the current session once per page load; later calls reuse the result. */
+  restore(): Observable<User | null> {
+    if (this.restored) return of(this.user());
+    return this.http.get<User>('/api/auth/me').pipe(
+      catchError(() => of(null)),
+      tap((u) => this.setUser(u)),
+    );
+  }
+
+  signOut(): Observable<void> {
+    return this.http.post<void>('/api/auth/logout', {}).pipe(finalize(() => this.clear()));
+  }
+
+  /** Forget the user locally (for example after the server reports an expired session). */
+  clear(): void {
+    this.setUser(null);
+  }
+
+  private setUser(user: User | null): void {
+    this.user.set(user);
+    this.restored = true;
   }
 }

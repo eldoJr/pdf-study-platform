@@ -8,3 +8,7 @@ frontend/.angular/
 storage/*
 !storage/.gitkeep
 .DS_Store
+
+# backend
+backend/*.db
+.pytest_cache/

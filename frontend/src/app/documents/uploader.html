@@ -1,0 +1,63 @@
+<div
+  class="drop"
+  [class.dragging]="dragging()"
+  (dragover)="onDragOver($event)"
+  (dragleave)="dragging.set(false)"
+  (drop)="onDrop($event)"
+>
+  <span class="drop-icon"><app-icon name="upload" /></span>
+  <p class="drop-title">Drag PDFs here to upload</p>
+  <p class="drop-hint">or browse your files. Up to {{ maxMb }} MB each.</p>
+
+  <input
+    class="visually-hidden"
+    id="pdf-input"
+    type="file"
+    accept="application/pdf,.pdf"
+    multiple
+    (change)="onPick($event)"
+  />
+  <label class="btn btn--primary" for="pdf-input">Choose PDFs</label>
+</div>
+
+<!-- Announces upload results to screen readers -->
+<p class="visually-hidden" role="status" aria-live="polite">{{ announcement() }}</p>
+
+@if (items().length) {
+  <div class="queue">
+    <div class="queue-head">
+      <h3>Uploads</h3>
+      @if (hasFinished()) {
+        <button type="button" class="link" (click)="clearFinished()">Clear finished</button>
+      }
+    </div>
+
+    <ul>
+      @for (item of items(); track item.key) {
+        <li class="item" [class.error]="item.state === 'error'">
+          <span class="item-icon">
+            @switch (item.state) {
+              @case ('done') { <app-icon name="check" /> }
+              @case ('error') { <app-icon name="alert" /> }
+              @default { <app-icon name="file" /> }
+            }
+          </span>
+          <div class="item-body">
+            <p class="item-name">{{ item.name }} <span class="item-size">{{ format(item.size) }}</span></p>
+            @switch (item.state) {
+              @case ('uploading') {
+                <progress [value]="item.percent" max="100" [attr.aria-label]="'Uploading ' + item.name"></progress>
+              }
+              @case ('error') {
+                <p class="item-error">{{ item.error }}</p>
+              }
+              @default {
+                <p class="item-ok">Uploaded</p>
+              }
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  </div>
+}

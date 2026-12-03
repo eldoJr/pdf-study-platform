@@ -1,0 +1,131 @@
+import re
+from datetime import datetime, timezone
+from typing import List, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, ConfigDict, field_validator
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user
+from app.core.config import Settings, get_settings
+from app.core.database import get_db
+from app.models.document import Document
+from app.models.user import User
+from app.services import storage
+from app.services.pdf_processor import InvalidPdf, inspect_pdf
+
+router = APIRouter(prefix="/api/documents", tags=["documents"])
+
+_CHUNK = 1024 * 1024
+
+
+class DocumentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    original_filename: str
+    size_bytes: int
+    page_count: Optional[int] = None
+    status: str
+    created_at: datetime
+
+    @field_validator("created_at")
+    @classmethod
+    def _as_utc(cls, v: datetime) -> datetime:
+        # SQLite returns naive datetimes; they are stored as UTC.
+        return v if v.tzinfo else v.replace(tzinfo=timezone.utc)
+
+
+def _title_from(filename: str) -> str:
+    name = re.split(r"[\\/]", filename or "")[-1]
+    name = re.sub(r"\.pdf$", "", name, flags=re.IGNORECASE)
+    name = re.sub(r"[\x00-\x1f]", "", name).strip()
+    return (name or "Untitled document")[:200]
+
+
+def _owned(db: Session, user: User, doc_id: int) -> Document:
+    doc = db.scalar(select(Document).where(Document.id == doc_id, Document.user_id == user.id))
+    if doc is None:  # 404 (not 403) so other users' document ids are not revealed
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found.")
+    return doc
+
+
+@router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
+async def upload(
+    file: UploadFile,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> Document:
+    limit = settings.max_upload_mb * 1024 * 1024
+    chunks: List[bytes] = []
+    size = 0
+    while chunk := await file.read(_CHUNK):
+        size += len(chunk)
+        if size > limit:
+            raise HTTPException(
+                413,
+                f"This file is larger than {settings.max_upload_mb} MB.",
+            )
+        chunks.append(chunk)
+    data = b"".join(chunks)
+
+    try:
+        info = inspect_pdf(data)
+    except InvalidPdf as e:
+        raise HTTPException(422, str(e))
+
+    relative = storage.new_relative_path(user.id)
+    storage.save(relative, data)
+    doc = Document(
+        user_id=user.id,
+        title=_title_from(file.filename or ""),
+        original_filename=(file.filename or "document.pdf")[:255],
+        stored_path=relative,
+        size_bytes=size,
+        page_count=info.page_count,
+    )
+    db.add(doc)
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        storage.delete(relative)  # do not leave an orphaned file behind
+        raise
+    return doc
+
+
+@router.get("", response_model=List[DocumentOut])
+def list_documents(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return db.scalars(
+        select(Document).where(Document.user_id == user.id).order_by(Document.created_at.desc(), Document.id.desc())
+    ).all()
+
+
+@router.get("/{doc_id}", response_model=DocumentOut)
+def get_document(doc_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return _owned(db, user, doc_id)
+
+
+@router.get("/{doc_id}/file")
+def get_file(doc_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    doc = _owned(db, user, doc_id)
+    return FileResponse(
+        storage.absolute_path(doc.stored_path),
+        media_type="application/pdf",
+        content_disposition_type="inline",
+        filename=doc.original_filename,
+        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=0"},
+    )
+
+
+@router.delete("/{doc_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_document(doc_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> None:
+    doc = _owned(db, user, doc_id)
+    relative = doc.stored_path
+    db.delete(doc)
+    db.commit()
+    storage.delete(relative)

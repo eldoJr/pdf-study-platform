@@ -1,0 +1,31 @@
+<div class="row">
+  <span class="icon"><app-icon name="file" /></span>
+
+  <div class="text">
+    <p class="title">{{ doc().title }}</p>
+    <p class="meta">{{ meta(doc()) }}</p>
+  </div>
+
+  <div class="actions">
+    <a
+      class="btn btn--outline btn--sm"
+      [href]="'/api/documents/' + doc().id + '/file'"
+      target="_blank"
+      rel="noopener"
+      [attr.aria-label]="'Open ' + doc().title + ' in a new tab'"
+    >
+      Open <app-icon name="external" />
+    </a>
+
+    @if (deletable()) {
+      <button
+        type="button"
+        class="icon-btn"
+        [attr.aria-label]="'Delete ' + doc().title"
+        (click)="remove.emit(doc())"
+      >
+        <app-icon name="trash" />
+      </button>
+    }
+  </div>
+</div>

@@ -1,0 +1,66 @@
+<header class="page-head">
+  <div>
+    <h1>Documents</h1>
+    <p class="lead">Upload a PDF to start studying from it.</p>
+  </div>
+</header>
+
+<section aria-label="Upload documents">
+  <app-uploader />
+</section>
+
+<section class="library" aria-labelledby="library-title">
+  <div class="library-head">
+    <h2 id="library-title">Your library</h2>
+    @if (docs.status() === 'ready' && docs.count()) {
+      <p class="count">{{ count(docs.count(), 'document') }}</p>
+    }
+  </div>
+
+  @switch (docs.status()) {
+    @case ('error') {
+      <div class="state" role="alert">
+        <app-icon name="alert" />
+        <p>We could not load your documents.</p>
+        <button type="button" class="btn btn--outline" (click)="docs.load()">Try again</button>
+      </div>
+    }
+    @case ('ready') {
+      @if (docs.count()) {
+        <ul class="list">
+          @for (doc of docs.documents(); track doc.id) {
+            <li><app-document-row [doc]="doc" [deletable]="true" (remove)="askToDelete($event)" /></li>
+          }
+        </ul>
+      } @else {
+        <div class="state">
+          <app-icon name="folder" />
+          <p><strong>No documents yet</strong></p>
+          <p class="muted">Upload your first PDF above and it will appear here.</p>
+        </div>
+      }
+    }
+    @default {
+      <p class="muted" role="status">Loading your documents…</p>
+    }
+  }
+</section>
+
+<!-- Native modal: focus is contained, Esc closes it, and focus returns to the trigger. -->
+<dialog #confirm class="dialog" aria-labelledby="delete-title" aria-describedby="delete-desc">
+  <h1 id="delete-title">Delete this document?</h1>
+  <p id="delete-desc">
+    “{{ pending()?.title }}” and its uploaded file will be permanently removed. This cannot be undone.
+  </p>
+
+  @if (deleteError(); as message) {
+    <p class="dialog-error" role="alert"><app-icon name="alert" /> {{ message }}</p>
+  }
+
+  <form method="dialog" class="dialog-actions">
+    <button class="btn btn--outline" value="cancel" autofocus>Cancel</button>
+    <button type="button" class="btn btn--danger" [disabled]="deleting()" (click)="confirmDelete()">
+      {{ deleting() ? 'Deleting…' : 'Delete' }}
+    </button>
+  </form>
+</dialog>

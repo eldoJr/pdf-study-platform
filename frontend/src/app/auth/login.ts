@@ -1,11 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Icon } from '../shared/icon/icon';
 import { AuthLayout } from './auth-layout';
 import { AuthService } from './auth.service';
 import { Field } from './field';
+import { safeReturnUrl } from './return-url';
 
 @Component({
   selector: 'app-login',
@@ -16,6 +17,7 @@ import { Field } from './field';
 export class Login {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly form = new FormGroup({
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
@@ -45,7 +47,7 @@ export class Login {
 
     this.submitting.set(true);
     this.auth.signIn(this.form.getRawValue()).subscribe({
-      next: () => this.router.navigate(['/dashboard']),
+      next: () => this.router.navigateByUrl(safeReturnUrl(this.route)),
       error: (err: HttpErrorResponse) => {
         this.submitting.set(false);
         this.serverError.set(

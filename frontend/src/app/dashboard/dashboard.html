@@ -1,0 +1,56 @@
+<header class="page-head">
+  <p class="eyebrow">{{ greeting }}</p>
+  <h1>Welcome back, {{ firstName() }}</h1>
+  <p class="lead">Here is what is in your library.</p>
+</header>
+
+@if (docs.status() === 'error') {
+  <div class="notice" role="alert">
+    <app-icon name="alert" /> We could not load your documents.
+    <button type="button" class="link" (click)="docs.load()">Try again</button>
+  </div>
+}
+
+<section aria-label="Library summary">
+  <ul class="stats">
+    @for (s of stats(); track s.label) {
+      <li class="stat">
+        <span class="stat-icon"><app-icon [name]="s.icon" /></span>
+        <div>
+          <p class="stat-value">{{ docs.status() === 'ready' ? s.value : '–' }}</p>
+          <p class="stat-label">{{ s.label }}</p>
+        </div>
+      </li>
+    }
+  </ul>
+</section>
+
+<div class="columns">
+  <section class="recent" aria-labelledby="recent-title">
+    <div class="section-head">
+      <h2 id="recent-title">Recent documents</h2>
+      @if (docs.count()) {
+        <a routerLink="/documents" class="more">View all</a>
+      }
+    </div>
+
+    @if (docs.status() === 'ready' && !docs.count()) {
+      <div class="empty">
+        <span class="empty-icon"><app-icon name="folder" /></span>
+        <p><strong>Your library is empty</strong></p>
+        <p class="muted">Upload a PDF to see it here.</p>
+      </div>
+    } @else if (docs.status() !== 'error') {
+      <ul class="list">
+        @for (doc of recent(); track doc.id) {
+          <li><app-document-row [doc]="doc" /></li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section class="add" aria-labelledby="add-title">
+    <h2 id="add-title">Add a document</h2>
+    <app-uploader />
+  </section>
+</div>
