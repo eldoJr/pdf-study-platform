@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Icon, IconName } from '../shared/icon/icon';
 
@@ -7,6 +7,7 @@ type FeatureId = 'chat' | 'flashcards' | 'summaries' | 'quizzes';
 interface Feature {
   id: FeatureId;
   label: string;
+  summary: string;
   icon: IconName;
   title: string;
   description: string;
@@ -25,10 +26,11 @@ export class FeatureTabs {
     {
       id: 'chat',
       label: 'Chat',
+      summary: 'Ask questions, get cited answers',
       icon: 'message',
       title: 'Ask your document anything',
       description:
-        'Skip the scrolling. Ask a question in plain language and get an answer drawn from your PDF.',
+        'Skip the scrolling. Ask in plain language and get an answer drawn from your PDF.',
       points: [
         'Every answer points to the page it came from',
         'Ask follow-ups without repeating yourself',
@@ -38,6 +40,7 @@ export class FeatureTabs {
     {
       id: 'flashcards',
       label: 'Flashcards',
+      summary: 'Review the terms that matter',
       icon: 'layers',
       title: 'Flashcards made from your material',
       description:
@@ -51,10 +54,11 @@ export class FeatureTabs {
     {
       id: 'summaries',
       label: 'Summaries',
+      summary: 'Get the main ideas fast',
       icon: 'file',
       title: 'Summaries at the length you need',
       description:
-        'Get the main ideas of a long document in a few minutes, then dig into the parts that matter.',
+        'Understand a long document in minutes, then dig into the parts that matter.',
       points: [
         'Summarise a full document or just one section',
         'Choose a short overview or a detailed breakdown',
@@ -64,6 +68,7 @@ export class FeatureTabs {
     {
       id: 'quizzes',
       label: 'Quizzes',
+      summary: 'Test what you remember',
       icon: 'quiz',
       title: 'Practice tests on demand',
       description:
@@ -77,6 +82,7 @@ export class FeatureTabs {
   ];
 
   protected readonly active = signal(0);
+  protected readonly current = computed(() => this.features[this.active()]);
 
   protected select(index: number, focus = false): void {
     this.active.set(index);
@@ -85,13 +91,15 @@ export class FeatureTabs {
     }
   }
 
-  /** Arrow, Home and End keys move between tabs (WAI-ARIA tabs pattern). */
+  /** Arrow keys, Home and End move between tabs (WAI-ARIA tabs pattern, vertical). */
   protected onKeydown(event: KeyboardEvent): void {
     const last = this.features.length - 1;
-    const current = this.active();
+    const i = this.active();
     const next = {
-      ArrowRight: current === last ? 0 : current + 1,
-      ArrowLeft: current === 0 ? last : current - 1,
+      ArrowDown: i === last ? 0 : i + 1,
+      ArrowRight: i === last ? 0 : i + 1,
+      ArrowUp: i === 0 ? last : i - 1,
+      ArrowLeft: i === 0 ? last : i - 1,
       Home: 0,
       End: last,
     }[event.key];

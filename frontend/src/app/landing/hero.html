@@ -1,69 +1,98 @@
 <section class="hero" aria-labelledby="hero-title">
   <div class="hero-bg" aria-hidden="true"></div>
 
-  <div class="container hero-grid">
-    <div class="hero-copy">
-      <p class="pill"><app-icon name="sparkles" /> AI study tools for your own PDFs</p>
-      <h1 id="hero-title">Turn any PDF into a study session</h1>
-      <p class="lead">
-        Upload your lecture slides, textbooks or papers. Ask questions, then study with summaries,
-        flashcards and quizzes built from the pages you actually need to learn.
-      </p>
-      <div class="actions">
-        <a class="btn btn--light btn--lg" routerLink="/signup">
-          Upload your first PDF <app-icon name="arrow" />
-        </a>
-        <a class="btn btn--outline-light btn--lg" href="/#how-it-works">See how it works</a>
-      </div>
-    </div>
-
-    <!-- Decorative product preview; the label describes it for assistive technology. -->
-    <div
-      class="workspace"
-      role="img"
-      aria-label="Preview of the study workspace: a PDF page on the left and a chat on the right, where an answer about mitochondria cites page 14."
-    >
-      <div class="window">
-        <div class="window-bar">
-          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-          <span class="file"><app-icon name="file" /> Cell Biology – Chapter 4.pdf</span>
-        </div>
-
-        <div class="window-body">
-          <div class="page">
-            <p class="page-heading">4.2 The mitochondrion</p>
-            <span class="line w-100"></span>
-            <span class="line w-90"></span>
-            <span class="line w-95"></span>
-            <span class="line mark w-100"></span>
-            <span class="line mark w-85"></span>
-            <span class="line w-60"></span>
-            <span class="line w-100"></span>
-            <span class="line w-90"></span>
-            <span class="line w-40"></span>
-            <span class="page-no">14</span>
-          </div>
-
-          <div class="chat">
-            <p class="bubble user">What does the mitochondrion do?</p>
-            <p class="bubble ai">
-              It produces most of the cell’s ATP through oxidative phosphorylation across the inner
-              membrane.
-              <span class="cite"><app-icon name="link" /> Page 14</span>
-            </p>
-            <div class="chips">
-              <span>Make flashcards</span>
-              <span>Quiz me</span>
-            </div>
-            <div class="input">Ask a follow-up…</div>
-          </div>
-        </div>
-      </div>
+  <div class="container copy">
+    <p class="pill rise"><app-icon name="sparkles" /> AI study tools for your own PDFs</p>
+    <h1 id="hero-title" class="rise" style="--i: 1">
+      Turn any PDF into a <span class="grad">study session</span>
+    </h1>
+    <p class="lead rise" style="--i: 2">
+      Upload your lecture slides, textbooks or papers. Ask questions, then study with summaries,
+      flashcards and quizzes built from the pages you actually need to learn.
+    </p>
+    <div class="actions rise" style="--i: 3">
+      <a class="btn btn--light btn--lg" routerLink="/signup">
+        Upload your first PDF <app-icon name="arrow" />
+      </a>
+      <a class="btn btn--outline-light btn--lg" href="/#how-it-works">See how it works</a>
     </div>
   </div>
 
-  <div class="container formats">
-    <p>Built for the PDFs you study from</p>
+  <div class="container stage rise" style="--i: 4">
+    <!-- Decorative product preview; the label describes it for assistive technology. -->
+    <div
+      class="app"
+      role="img"
+      aria-label="Preview of the study workspace: your library on the left, a PDF page with a highlighted passage in the middle, and a chat on the right that answers a question about mitochondria and cites page 14."
+    >
+      <aside class="side">
+        <p class="side-brand"><span class="mark"><app-icon name="book" /></span> PDF Study</p>
+        <ul class="side-nav">
+          <li><app-icon name="chart" /> Dashboard</li>
+          <li class="on"><app-icon name="folder" /> Documents</li>
+          <li><app-icon name="layers" /> Flashcards</li>
+          <li><app-icon name="file" /> Summaries</li>
+          <li><app-icon name="quiz" /> Quizzes</li>
+        </ul>
+        <p class="side-label">Recent</p>
+        <ul class="side-docs">
+          <li class="on">Cell Biology – Ch. 4</li>
+          <li>Macroeconomics</li>
+          <li>Organic Chemistry</li>
+        </ul>
+      </aside>
+
+      <div class="viewer">
+        <div class="toolbar">
+          <span class="file"><app-icon name="file" /> Cell Biology – Chapter 4.pdf</span>
+          <span class="pager">14 / 32</span>
+        </div>
+        <div class="sheet">
+          <p class="sheet-title">4.2 The mitochondrion</p>
+          <p>
+            The mitochondrion is a double-membrane organelle found in most eukaryotic cells. Its
+            outer membrane is smooth, while the inner membrane folds inward to form cristae.
+          </p>
+          <p>
+            <mark>Most of the cell’s ATP is produced here, through oxidative phosphorylation across
+            the inner membrane.</mark>
+            The folds increase the surface area available for this process.
+          </p>
+          <p>
+            Cells with high energy demands, such as muscle cells, contain far more mitochondria than
+            cells that are less active.
+          </p>
+        </div>
+      </div>
+
+      <div class="chat">
+        <p class="chat-head"><app-icon name="message" /> Chat</p>
+        <p class="bubble user">What does the mitochondrion do?</p>
+        <p class="bubble ai">
+          It produces most of the cell’s ATP through oxidative phosphorylation across the inner
+          membrane.
+          <span class="cite"><app-icon name="link" /> Page 14</span>
+        </p>
+        <div class="chips"><span>Make flashcards</span><span>Quiz me</span></div>
+        <div class="input"><span>Ask a follow-up…</span><span class="send"><app-icon name="arrow" /></span></div>
+      </div>
+    </div>
+
+    <div class="float float--card" aria-hidden="true">
+      <span class="float-tag"><app-icon name="layers" /> Flashcard</span>
+      <strong>Cristae</strong>
+      <span>Folds of the inner membrane that increase its surface area.</span>
+    </div>
+    <div class="float float--quiz" aria-hidden="true">
+      <span class="float-ok"><app-icon name="check" /></span>
+      <span><strong>Quiz complete</strong><br />9 of 10 correct</span>
+    </div>
+  </div>
+</section>
+
+<section class="formats" aria-label="Supported documents">
+  <div class="container">
+    <p>Works with the documents you already study from</p>
     <ul>
       @for (f of formats; track f) {
         <li>{{ f }}</li>

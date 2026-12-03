@@ -65,8 +65,10 @@
   &--outline { border-color: var(--color-border-strong); background: var(--color-surface); }
   &--outline:hover { border-color: var(--color-slate-300); background: var(--color-slate-50); }
 
-  app-icon { transition: translate var(--transition-fast); }
-  &:hover app-icon { translate: 2px 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    app-icon { transition: translate var(--transition-fast); }
+    &:hover app-icon { translate: 2px 0; }
+  }
 }
 
 .visually-hidden {
@@ -96,4 +98,31 @@
 
 @media (forced-colors: active) {
   .btn { border-color: ButtonText; }
+}
+
+// One-shot entrance used on above-the-fold content.
+.rise {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: rise 0.7s var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 90ms);
+  }
+}
+
+@keyframes rise {
+  from { opacity: 0; translate: 0 1rem; }
+}
+
+// Scroll-driven reveal. Static (fully visible) wherever unsupported or when motion is reduced.
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 30%;
+    }
+  }
+}
+
+@keyframes reveal {
+  from { opacity: 0; translate: 0 1.5rem; }
 }

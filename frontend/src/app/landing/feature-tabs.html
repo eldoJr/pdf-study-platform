@@ -1,6 +1,6 @@
 <section class="section" id="features" aria-labelledby="features-title">
   <div class="container">
-    <div class="section-head">
+    <div class="section-head reveal">
       <span class="eyebrow">Study tools</span>
       <h2 class="section-title" id="features-title">How do you want to study?</h2>
       <p class="section-lead">
@@ -9,95 +9,110 @@
       </p>
     </div>
 
-    <div class="tablist" role="tablist" aria-label="Study tools" (keydown)="onKeydown($event)">
-      @for (f of features; track f.id; let i = $index) {
-        <button
-          type="button"
-          role="tab"
-          class="tab"
-          [id]="'tab-' + f.id"
-          [attr.aria-selected]="active() === i"
-          [attr.aria-controls]="'panel-' + f.id"
-          [tabindex]="active() === i ? 0 : -1"
-          (click)="select(i)"
-        >
-          <app-icon [name]="f.icon" />
-          {{ f.label }}
-        </button>
-      }
-    </div>
+    <div class="switcher reveal">
+      <div class="tablist" role="tablist" aria-orientation="vertical" aria-label="Study tools" (keydown)="onKeydown($event)">
+        @for (f of features; track f.id; let i = $index) {
+          <button
+            type="button"
+            role="tab"
+            class="tab"
+            [id]="'tab-' + f.id"
+            [attr.aria-selected]="active() === i"
+            aria-controls="feature-panel"
+            [tabindex]="active() === i ? 0 : -1"
+            (click)="select(i)"
+          >
+            <span class="tab-icon"><app-icon [name]="f.icon" /></span>
+            <span class="tab-text">
+              <span class="tab-label">{{ f.label }}</span>
+              <span class="tab-summary">{{ f.summary }}</span>
+            </span>
+          </button>
+        }
+      </div>
 
-    @for (f of features; track f.id; let i = $index) {
-      @if (active() === i) {
-        <div class="panel" role="tabpanel" [id]="'panel-' + f.id" [attr.aria-labelledby]="'tab-' + f.id" tabindex="0">
-          <div class="copy">
-            <h3>{{ f.title }}</h3>
-            <p>{{ f.description }}</p>
-            <ul class="points">
-              @for (p of f.points; track p) {
-                <li><app-icon name="check" /> {{ p }}</li>
-              }
-            </ul>
-            <a class="btn btn--primary" routerLink="/signup">Try it with your PDF <app-icon name="arrow" /></a>
-          </div>
+      <div class="panel" role="tabpanel" id="feature-panel" [attr.aria-labelledby]="'tab-' + current().id" tabindex="0">
+        <div class="panel-head">
+          <h3>{{ current().title }}</h3>
+          <p>{{ current().description }}</p>
+          <ul class="points">
+            @for (p of current().points; track p) {
+              <li><app-icon name="check" /> {{ p }}</li>
+            }
+          </ul>
+        </div>
 
-          <!-- Decorative example of the feature, described for assistive technology. -->
-          @switch (f.id) {
-            @case ('chat') {
-              <div class="mock" role="img" aria-label="Example chat: asked what caused the financial crisis before the Revolution, the answer cites pages 3 and 5.">
+        <!-- Decorative example of the feature, described for assistive technology. -->
+        @switch (current().id) {
+          @case ('chat') {
+            <div class="mock" role="img" aria-label="Example chat about a macroeconomics PDF: asked what caused the financial crisis before the Revolution, the answer cites pages 3 and 5 and shows the source passage.">
+              <div class="mock-bar"><span><app-icon name="file" /> Macroeconomics.pdf</span><span class="badge">Chat</span></div>
+              <div class="mock-body">
                 <p class="bubble user">What caused the financial crisis before the Revolution?</p>
                 <p class="bubble ai">
                   Years of war spending and an unfair tax system left the crown close to bankruptcy.
-                  <span class="cite">p. 3</span> <span class="cite">p. 5</span>
+                  <span class="cite">p. 3</span><span class="cite">p. 5</span>
                 </p>
-                <p class="bubble user">Which taxes were the most disputed?</p>
-                <div class="typing"><span></span><span></span><span></span></div>
+                <blockquote class="source">
+                  <span class="source-label"><app-icon name="link" /> Page 3</span>
+                  “The crown’s debts had grown faster than its revenue, and the burden of tax fell on those least able to pay.”
+                </blockquote>
               </div>
-            }
-            @case ('flashcards') {
-              <div class="mock cards" role="img" aria-label="Example flashcard with the term Photosynthesis and buttons to mark it as known or still learning.">
-                <div class="card-stack">
-                  <div class="card back"></div>
-                  <div class="card front">
-                    <span class="tag">Term · 3 of 24</span>
-                    <strong>Photosynthesis</strong>
-                    <small>Tap to flip</small>
-                  </div>
+            </div>
+          }
+          @case ('flashcards') {
+            <div class="mock" role="img" aria-label="Example flashcard with the term Photosynthesis, a progress bar at 3 of 24 and buttons to mark it still learning or got it.">
+              <div class="mock-bar"><span><app-icon name="layers" /> Biology · Chapter 3</span><span class="badge">3 / 24</span></div>
+              <div class="mock-body center">
+                <span class="progress"><span style="inline-size: 12.5%"></span></span>
+                <div class="flash">
+                  <span class="tag">Term</span>
+                  <strong>Photosynthesis</strong>
+                  <small>Tap to reveal the definition</small>
                 </div>
-                <div class="card-actions">
+                <div class="row">
                   <span class="chip miss">Still learning</span>
-                  <span class="chip got">Got it</span>
+                  <span class="chip got"><app-icon name="check" /> Got it</span>
                 </div>
               </div>
-            }
-            @case ('summaries') {
-              <div class="mock" role="img" aria-label="Example summary with a short overview paragraph and a list of three key takeaways.">
-                <div class="seg"><span class="on">Short</span><span>Detailed</span></div>
-                <p class="sum-title">Chapter 2 · Supply and demand</p>
-                <span class="line w-100"></span><span class="line w-90"></span><span class="line w-70"></span>
+            </div>
+          }
+          @case ('summaries') {
+            <div class="mock" role="img" aria-label="Example summary of an economics chapter with Short and Detailed options, an overview paragraph and three key takeaways.">
+              <div class="mock-bar"><span><app-icon name="file" /> Economics · Chapter 2</span><span class="seg"><span class="on">Short</span><span>Detailed</span></span></div>
+              <div class="mock-body">
+                <p class="sum-title">Supply and demand</p>
+                <p class="sum-text">
+                  Prices rise when demand outpaces supply and fall when supply exceeds demand. The
+                  point where the two meet is the market equilibrium.
+                </p>
                 <p class="sum-sub">Key takeaways</p>
                 <ul class="take">
-                  <li><span class="line w-80"></span></li>
-                  <li><span class="line w-65"></span></li>
-                  <li><span class="line w-75"></span></li>
+                  <li>Demand falls as price rises.</li>
+                  <li>Supply rises as price rises.</li>
+                  <li>Shifts in either curve move the equilibrium.</li>
                 </ul>
               </div>
-            }
-            @case ('quizzes') {
-              <div class="mock" role="img" aria-label="Example quiz question about which organelle produces ATP, with one correct answer highlighted and an explanation.">
-                <p class="q-meta">Question 4 of 10</p>
+            </div>
+          }
+          @case ('quizzes') {
+            <div class="mock" role="img" aria-label="Example quiz question about which organelle produces ATP, with the correct answer highlighted and an explanation citing page 14.">
+              <div class="mock-bar"><span><app-icon name="quiz" /> Cell Biology quiz</span><span class="badge">4 / 10</span></div>
+              <div class="mock-body">
                 <p class="q">Which organelle produces most of the cell’s ATP?</p>
                 <ul class="opts">
                   <li>Ribosome</li>
                   <li class="right"><app-icon name="check" /> Mitochondrion</li>
                   <li>Golgi apparatus</li>
                 </ul>
-                <p class="why">Correct. See page 14 for the full explanation.</p>
+                <p class="why"><app-icon name="link" /> Correct. The inner membrane is where ATP is made. See page 14.</p>
               </div>
-            }
+            </div>
           }
-        </div>
-      }
-    }
+        }
+
+        <a class="btn btn--primary panel-cta" routerLink="/signup">Try it with your PDF <app-icon name="arrow" /></a>
+      </div>
+    </div>
   </div>
 </section>

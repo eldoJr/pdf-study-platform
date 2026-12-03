@@ -2,6 +2,7 @@
 // (dayta-analytics.aura.build). Values are Tailwind v3 defaults
 // the template uses: emerald, slate, stone, rose, cyan.
 :root {
+  --in-oklab: ;
   // Brand (emerald)
   --color-brand-50: #ecfdf5;
   --color-brand-100: #d1fae5;
@@ -99,7 +100,12 @@
   --transition-fast: 0.15s ease;
   --transition-base: 0.3s ease;
 
-  // Gradients
-  --gradient-hero: linear-gradient(135deg, #022c22 0%, #064e3b 25%, #065f46 50%, #047857 75%, #022c22 100%);
+  // Gradients (static; no looping motion)
+  --gradient-hero: linear-gradient(180deg var(--in-oklab), #022c22 0%, #043d2f 100%);
   --gradient-glow: radial-gradient(ellipse at center, rgb(52 211 153 / 0.15) 0%, rgb(16 185 129 / 0) 70%);
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root { --in-oklab: in oklab; }
 }
