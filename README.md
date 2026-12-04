@@ -3,7 +3,7 @@
 Turn PDFs into a place to ask questions, review and practise.
 
 - `frontend/`: Angular app (landing page, sign-up, sign-in, dashboard, documents)
-- `backend/`: Python + FastAPI (auth API)
+- `backend/`: Python + FastAPI (auth, documents, AI chat over your PDFs)
 - `storage/`: uploaded PDFs (`storage/uploads/<user id>/`, git-ignored)
 
 ## Run locally
@@ -50,4 +50,24 @@ All endpoints need a signed-in session. Documents are private to their owner (ot
 | `DELETE /api/documents/{id}` | 204, row and file removed | 404 |
 
 Uploads are checked by content (`%PDF-` header and a successful parse), not by filename or content type. Stored names are generated server-side.
+
+## AI features (NVIDIA)
+
+One `NVIDIA_API_KEY` in `backend/.env` powers everything. Without it, uploads still work and documents stay "Not processed".
+
+| Job | Default model | Setting |
+|---|---|---|
+| Embeddings | `nvidia/nemotron-3.5-embed-1b` | `EMBED_MODEL` |
+| Reranking | `nvidia/nemotron-3.5-rerank-1b` | `RERANK_MODEL` |
+| Chat | `nvidia/nemotron-3.5-lightning-30b-a3b` | `CHAT_MODEL` |
+
+After upload, each PDF is processed in the background: text is extracted per page, split into chunks that never cross a page, embedded, and stored (vectors live in the `chunks` table and are searched with NumPy). Status goes `processing` then `ready`, or `no_text` for scanned PDFs, or `failed` (retry with `POST /api/documents/{id}/process`).
+
+`POST /api/documents/{id}/chat` with `{message, history}` returns `{answer, sources: [{page, text, score}]}`. It embeds the question, takes the 20 most similar chunks, reranks them, and asks the chat model to answer only from the top 5 with `[p. N]` citations. Errors: 409 not processed yet, 503 no API key, 502 NVIDIA unavailable.
+
+Check your key and the real endpoints (embedding size, rerank order, chat):
+
+```bash
+cd backend && .venv/bin/python -m scripts.nvidia_smoke
+```
 
