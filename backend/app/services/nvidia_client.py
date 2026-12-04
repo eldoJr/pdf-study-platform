@@ -118,23 +118,30 @@ class NvidiaClient:
         return sorted(ranked, key=lambda pair: pair[1], reverse=True)
 
     # ---- chat ----
-    def chat(self, messages: List[dict], max_tokens: int = 1024, temperature: float = 0.2) -> str:
-        body = self._post(
-            f"{self._settings.nvidia_base_url}/chat/completions",
-            {
-                "model": self._settings.chat_model,
-                "messages": messages,
-                "temperature": temperature,
-                "max_tokens": max_tokens,
-                "stream": False,
-            },
-        )
+    def chat(self, messages: List[dict], max_tokens: Optional[int] = None, temperature: float = 0.2) -> str:
+        payload = {
+            "model": self._settings.chat_model,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens or self._settings.chat_max_tokens,
+            "stream": False,
+        }
+        if self._settings.chat_disable_thinking:
+            payload["chat_template_kwargs"] = {"enable_thinking": False}
+        body = self._post(f"{self._settings.nvidia_base_url}/chat/completions", payload)
         try:
-            content = body["choices"][0]["message"]["content"] or ""
+            choice = body["choices"][0]
+            content = choice["message"]["content"] or ""
+            finish = choice.get("finish_reason")
         except (KeyError, IndexError, TypeError):
             raise NvidiaError("Unexpected chat response.") from None
         # Some models print their reasoning in <think> tags; users should only see the answer.
-        return re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
+        answer = re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
+        if not answer:
+            # Never pass an empty reply on as if it were an answer.
+            reason = "ran out of tokens while thinking" if finish == "length" else "returned an empty reply"
+            raise NvidiaError(f"The chat model {reason}.")
+        return answer
 
 
 def is_configured(settings: Optional[Settings] = None) -> bool:

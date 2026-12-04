@@ -25,12 +25,18 @@ class Settings(BaseSettings):
     embed_model: str = "nvidia/nemotron-3.5-embed-1b"
     rerank_model: str = "nvidia/nemotron-3.5-rerank-1b"
     chat_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
+    # The chat model "thinks" before answering unless told not to. Thinking tokens count toward
+    # the limit, so a long think can leave no room for the answer. Off is faster and cheaper.
+    chat_disable_thinking: bool = True
+    chat_max_tokens: int = 2048
 
     # Retrieval: embed-search the top `retrieve_k` chunks, rerank, keep `context_k` for the prompt.
     chunk_chars: int = 1200
     chunk_overlap: int = 150
     retrieve_k: int = 20
     context_k: int = 5
+    # Overview questions ("summarize", "key terms") read a spread of chunks from the whole document.
+    overview_k: int = 14
 
     cookie_name: str = "lumina_session"
     # Secure cookies need HTTPS. Turn off only for local http development.

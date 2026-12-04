@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { Icon } from '../shared/icon/icon';
-import { ChatService, ChatTurn } from './chat.service';
+import { ChatReply, ChatService, ChatTurn } from './chat.service';
 import { Segment, splitCitations } from './citations';
 
 interface Message {
@@ -11,6 +11,7 @@ interface Message {
   segments: Segment[];
   /** Pages the answer drew on, most relevant first. */
   sources: number[];
+  scope: ChatReply['scope'];
 }
 
 const MAX_HISTORY = 10;
@@ -91,7 +92,7 @@ export class ChatPanel {
 
     this.lastQuestion = question;
     this.error.set(null);
-    this.messages.update((list) => [...list, this.toMessage('user', question, [])]);
+    this.messages.update((list) => [...list, this.toMessage('user', question, [], 'excerpts')]);
     this.draft.set('');
     const box = this.box()?.nativeElement;
     if (box) box.value = '';
@@ -101,7 +102,7 @@ export class ChatPanel {
       next: (reply) => {
         this.pending.set(false);
         const pages = [...new Set(reply.sources.map((s) => s.page))];
-        this.messages.update((list) => [...list, this.toMessage('assistant', reply.answer, pages)]);
+        this.messages.update((list) => [...list, this.toMessage('assistant', reply.answer, pages, reply.scope)]);
       },
       error: (err: HttpErrorResponse) => {
         this.pending.set(false);
@@ -120,13 +121,14 @@ export class ChatPanel {
     this.cite.emit(page);
   }
 
-  private toMessage(role: Message['role'], text: string, sources: number[]): Message {
+  private toMessage(role: Message['role'], text: string, sources: number[], scope: Message['scope']): Message {
     return {
       id: this.nextId++,
       role,
       text,
       segments: role === 'assistant' ? splitCitations(text, this.pageCount()) : [{ kind: 'text', text }],
       sources: sources.filter((p) => p >= 1 && p <= this.pageCount()),
+      scope,
     };
   }
 

@@ -17,7 +17,13 @@
       <article class="msg" [class.user]="m.role === 'user'" [attr.aria-label]="m.role === 'user' ? 'You' : 'Lumina'">
         <p class="bubble">
           @for (seg of m.segments; track $index) {
-            @if (seg.kind === 'cite') {
+            @if (seg.kind === 'bold') {
+              <strong>{{ seg.text }}</strong>
+            } @else if (seg.kind === 'italic') {
+              <em>{{ seg.text }}</em>
+            } @else if (seg.kind === 'code') {
+              <code>{{ seg.text }}</code>
+            } @else if (seg.kind === 'cite') {
               <span class="cites">
                 @for (page of seg.pages; track page) {
                   <button type="button" class="cite" [attr.aria-label]="'Go to page ' + page" (click)="goTo(page)">p. {{ page }}</button>
@@ -29,7 +35,9 @@
           }
         </p>
 
-        @if (m.role === 'assistant' && m.sources.length) {
+        @if (m.role === 'assistant' && m.scope === 'overview') {
+          <p class="sources">Based on a sample from across the whole document.</p>
+        } @else if (m.role === 'assistant' && m.sources.length) {
           <p class="sources">
             Sources:
             @for (page of m.sources; track page) {

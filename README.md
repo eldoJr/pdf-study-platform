@@ -63,7 +63,15 @@ One `NVIDIA_API_KEY` in `backend/.env` powers everything. Without it, uploads st
 
 After upload, each PDF is processed in the background: text is extracted per page, split into chunks that never cross a page, embedded, and stored (vectors live in the `chunks` table and are searched with NumPy). Status goes `processing` then `ready`, or `no_text` for scanned PDFs, or `failed` (retry with `POST /api/documents/{id}/process`).
 
-`POST /api/documents/{id}/chat` with `{message, history}` returns `{answer, sources: [{page, text, score}]}`. It embeds the question, takes the 20 most similar chunks, reranks them, and asks the chat model to answer only from the top 5 with `[p. N]` citations. Errors: 409 not processed yet, 503 no API key, 502 NVIDIA unavailable.
+`POST /api/documents/{id}/chat` with `{message, history}` returns `{answer, sources: [{page, text, score}], scope}`. The model answers only from excerpts, citing `[p. N]`. How the excerpts are chosen depends on the question (`scope`):
+
+| scope | When | Excerpts |
+|---|---|---|
+| `pages` | the question names pages ("explain page 5", "pages 3-4") | the full text of those pages |
+| `overview` | "summarize", "key terms", "main ideas", "what is this about" | an even sample of up to 14 chunks across the whole document |
+| `excerpts` | everything else | the 20 chunks most similar to the question, reranked, top 5 kept |
+
+The chat model is a reasoning model. `CHAT_DISABLE_THINKING=true` (default) turns thinking off, which is faster and avoids the model spending its whole token budget thinking and returning nothing. An empty reply is reported as an error, never shown as "not found". Errors: 409 not processed yet, 503 no API key, 502 NVIDIA unavailable.
 
 Check your key and the real endpoints (embedding size, rerank order, chat):
 

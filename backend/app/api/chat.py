@@ -44,6 +44,9 @@ class SourceOut(BaseModel):
 class ChatOut(BaseModel):
     answer: str
     sources: List[SourceOut]
+    # How the excerpts were chosen: "excerpts" (similar passages), "pages" (pages named in the
+    # question) or "overview" (a sample from the whole document).
+    scope: str
 
 
 def get_nvidia() -> Iterator[NvidiaClient]:
@@ -72,7 +75,7 @@ def chat(
         raise HTTPException(status.HTTP_409_CONFLICT, "This document has not finished processing yet.")
 
     try:
-        reply, sources = rag_service.answer(
+        reply, sources, scope = rag_service.answer(
             db, doc.id, body.message, [t.model_dump() for t in body.history], client
         )
     except NvidiaError:
@@ -81,4 +84,5 @@ def chat(
     return ChatOut(
         answer=reply,
         sources=[SourceOut(page=s.page, text=s.text[:400], score=round(s.score, 4)) for s in sources],
+        scope=scope,
     )

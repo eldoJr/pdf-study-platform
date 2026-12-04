@@ -16,6 +16,8 @@ export interface ChatSource {
 export interface ChatReply {
   answer: string;
   sources: ChatSource[];
+  /** How the excerpts were chosen: similar passages, named pages, or a sample of the whole document. */
+  scope: 'excerpts' | 'pages' | 'overview';
 }
 
 @Injectable({ providedIn: 'root' })
