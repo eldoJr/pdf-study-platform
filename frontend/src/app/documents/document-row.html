@@ -3,10 +3,23 @@
 
   <div class="text">
     <p class="title">{{ doc().title }}</p>
-    <p class="meta">{{ meta(doc()) }}</p>
+    <p class="meta">
+      {{ meta(doc()) }}
+      <span class="badge" [attr.data-status]="doc().status">{{ label(doc()) }}</span>
+    </p>
+    @if (note(doc()); as text) {
+      <p class="note">{{ text }}</p>
+    }
   </div>
 
   <div class="actions">
+    @if (canProcess(doc())) {
+      <button type="button" class="btn btn--primary btn--sm" (click)="process.emit(doc())">
+        {{ doc().status === 'failed' ? 'Try again' : 'Process' }}
+        <span class="visually-hidden">{{ doc().title }}</span>
+      </button>
+    }
+
     <a
       class="btn btn--outline btn--sm"
       [href]="'/api/documents/' + doc().id + '/file'"

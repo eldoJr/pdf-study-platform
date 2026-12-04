@@ -26,10 +26,21 @@
       </div>
     }
     @case ('ready') {
+      @if (processError(); as message) {
+        <p class="banner" role="alert"><app-icon name="alert" /> {{ message }}</p>
+      }
       @if (docs.count()) {
         <ul class="list">
           @for (doc of docs.documents(); track doc.id) {
-            <li><app-document-row [doc]="doc" [deletable]="true" (remove)="askToDelete($event)" /></li>
+            <li>
+              <app-document-row
+                [doc]="doc"
+                [deletable]="true"
+                [processable]="true"
+                (remove)="askToDelete($event)"
+                (process)="retry($event)"
+              />
+            </li>
           }
         </ul>
       } @else {

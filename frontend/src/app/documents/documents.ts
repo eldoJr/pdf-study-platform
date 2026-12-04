@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { pluralise } from '../shared/format';
 import { Icon } from '../shared/icon/icon';
@@ -18,10 +19,21 @@ export class Documents implements OnInit {
   protected readonly pending = signal<PdfDocument | null>(null);
   protected readonly deleting = signal(false);
   protected readonly deleteError = signal<string | null>(null);
+  protected readonly processError = signal<string | null>(null);
   protected readonly count = pluralise;
 
   ngOnInit(): void {
     this.docs.load();
+  }
+
+  protected retry(doc: PdfDocument): void {
+    this.processError.set(null);
+    this.docs.process(doc.id).subscribe({
+      error: (err: HttpErrorResponse) =>
+        this.processError.set(
+          typeof err.error?.detail === 'string' ? err.error.detail : 'We could not start processing. Please try again.',
+        ),
+    });
   }
 
   protected askToDelete(doc: PdfDocument): void {

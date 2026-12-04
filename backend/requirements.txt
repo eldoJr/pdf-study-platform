@@ -7,3 +7,5 @@ SQLAlchemy==2.0.58
 argon2-cffi==25.1.0
 PyJWT==2.15.1
 pypdf==6.21.4
+numpy==2.0.2
+httpx==0.28.1

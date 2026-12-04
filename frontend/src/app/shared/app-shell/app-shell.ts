@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
+import { DocumentsService } from '../../documents/documents.service';
 import { BRAND_NAME } from '../brand';
 import { Icon } from '../icon/icon';
 import { Logo } from '../logo/logo';
@@ -15,6 +16,7 @@ import { Logo } from '../logo/logo';
 export class AppShell {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly docs = inject(DocumentsService);
 
   protected readonly brand = BRAND_NAME;
   protected readonly user = this.auth.user;
@@ -33,6 +35,7 @@ export class AppShell {
   ] as const;
 
   protected signOut(): void {
+    this.docs.reset();
     this.auth.signOut().subscribe({ complete: () => this.router.navigateByUrl('/'), error: () => this.router.navigateByUrl('/') });
   }
 }

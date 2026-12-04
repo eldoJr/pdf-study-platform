@@ -2,18 +2,20 @@ import re
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, field_validator
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
+from app.models.chunk import Chunk
 from app.models.document import Document
 from app.models.user import User
-from app.services import storage
+from app.services import nvidia_client, storage
+from app.services.embedding_service import PROCESSING, process_document
 from app.services.pdf_processor import InvalidPdf, inspect_pdf
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
@@ -56,6 +58,7 @@ def _owned(db: Session, user: User, doc_id: int) -> Document:
 @router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
 async def upload(
     file: UploadFile,
+    background: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
@@ -95,7 +98,17 @@ async def upload(
         db.rollback()
         storage.delete(relative)  # do not leave an orphaned file behind
         raise
+    _start_processing(db, doc, background)
     return doc
+
+
+def _start_processing(db: Session, doc: Document, background: BackgroundTasks) -> None:
+    """Queue text extraction and embedding. Without an NVIDIA key the document just stays "uploaded"."""
+    if not nvidia_client.is_configured():
+        return
+    doc.status = PROCESSING
+    db.commit()
+    background.add_task(process_document, doc.id)
 
 
 @router.get("", response_model=List[DocumentOut])
@@ -122,10 +135,28 @@ def get_file(doc_id: int, user: User = Depends(get_current_user), db: Session = 
     )
 
 
+@router.post("/{doc_id}/process", response_model=DocumentOut, status_code=status.HTTP_202_ACCEPTED)
+def reprocess(
+    doc_id: int,
+    background: BackgroundTasks,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Document:
+    """(Re)run text extraction and embedding, e.g. after a failure or once AI is set up."""
+    doc = _owned(db, user, doc_id)
+    if not nvidia_client.is_configured():
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "AI features are not set up on this server yet.")
+    if doc.status == PROCESSING:
+        return doc
+    _start_processing(db, doc, background)
+    return doc
+
+
 @router.delete("/{doc_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_document(doc_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> None:
     doc = _owned(db, user, doc_id)
     relative = doc.stored_path
+    db.execute(delete(Chunk).where(Chunk.document_id == doc.id))
     db.delete(doc)
     db.commit()
     storage.delete(relative)

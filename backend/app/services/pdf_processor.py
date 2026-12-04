@@ -1,7 +1,7 @@
 """PDF validation. Text extraction and chunking will be added here later."""
 from dataclasses import dataclass
 from io import BytesIO
-from typing import Optional
+from typing import List, Optional
 
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
@@ -31,3 +31,15 @@ def inspect_pdf(data: bytes) -> PdfInfo:
     if not pages:
         raise InvalidPdf("This PDF has no pages.")
     return PdfInfo(page_count=pages)
+
+
+def extract_pages(data: bytes) -> List[str]:
+    """Plain text of each page, in order. Pages with no selectable text come back empty."""
+    reader = PdfReader(BytesIO(data))
+    pages: List[str] = []
+    for page in reader.pages:
+        try:
+            pages.append(page.extract_text() or "")
+        except (PyPdfError, ValueError, KeyError, RecursionError):
+            pages.append("")  # one bad page should not sink the whole document
+    return pages

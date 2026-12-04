@@ -28,6 +28,9 @@ export class DocumentsService {
   readonly totalPages = computed(() => this.documents().reduce((sum, d) => sum + (d.page_count ?? 0), 0));
   readonly totalBytes = computed(() => this.documents().reduce((sum, d) => sum + d.size_bytes, 0));
 
+  private pollTimer: ReturnType<typeof setTimeout> | null = null;
+  private pollFailures = 0;
+
   load(): void {
     if (this.status() === 'loading') return;
     this.status.set('loading');
@@ -35,9 +38,47 @@ export class DocumentsService {
       next: (docs) => {
         this.documents.set(docs);
         this.status.set('ready');
+        this.schedulePoll();
       },
       error: () => this.status.set('error'),
     });
+  }
+
+  /** Ask the server to (re)extract and embed a document, e.g. after a failure. */
+  process(id: number): Observable<PdfDocument> {
+    return this.http.post<PdfDocument>(`/api/documents/${id}/process`, {}).pipe(
+      tap((doc) => {
+        this.documents.update((docs) => docs.map((d) => (d.id === doc.id ? doc : d)));
+        this.schedulePoll();
+      }),
+    );
+  }
+
+  /** Forget everything, e.g. on sign-out, so the next user never sees stale data. */
+  reset(): void {
+    if (this.pollTimer) clearTimeout(this.pollTimer);
+    this.pollTimer = null;
+    this.pollFailures = 0;
+    this.documents.set([]);
+    this.status.set('idle');
+  }
+
+  /** While any document is processing, refresh the list every few seconds until it settles. */
+  private schedulePoll(): void {
+    if (this.pollTimer || !this.documents().some((d) => d.status === 'processing')) return;
+    this.pollTimer = setTimeout(() => {
+      this.pollTimer = null;
+      this.http.get<PdfDocument[]>('/api/documents').subscribe({
+        next: (docs) => {
+          this.pollFailures = 0;
+          this.documents.set(docs);
+          this.schedulePoll();
+        },
+        error: () => {
+          if (++this.pollFailures < 5) this.schedulePoll();
+        },
+      });
+    }, 3000);
   }
 
   upload(file: File): Observable<UploadEvent> {
@@ -55,7 +96,10 @@ export class DocumentsService {
       }),
       filter((e): e is UploadEvent => e !== null),
       tap((e) => {
-        if (e.kind === 'done') this.documents.update((docs) => [e.document, ...docs]);
+        if (e.kind === 'done') {
+          this.documents.update((docs) => [e.document, ...docs]);
+          this.schedulePoll();
+        }
       }),
     );
   }

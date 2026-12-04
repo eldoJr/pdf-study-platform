@@ -9,6 +9,7 @@ os.environ["COOKIE_SECURE"] = "false"
 _storage = tempfile.mkdtemp()
 os.environ["STORAGE_DIR"] = _storage
 os.environ["MAX_UPLOAD_MB"] = "1"
+os.environ["NVIDIA_API_KEY"] = ""  # tests must never call the real API, even if backend/.env has a key
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -34,3 +35,16 @@ def pytest_sessionfinish(session, exitstatus):
 
     os.unlink(_db.name)
     shutil.rmtree(_storage, ignore_errors=True)
+
+
+@pytest.fixture()
+def fake_nvidia(monkeypatch):
+    """Pretend an NVIDIA key is configured and answer all AI calls locally."""
+    from fakes import FakeNvidia
+
+    from app.services import nvidia_client
+
+    fake = FakeNvidia()
+    monkeypatch.setattr(nvidia_client, "make_client", lambda: fake)
+    monkeypatch.setattr(nvidia_client, "is_configured", lambda settings=None: True)
+    return fake
