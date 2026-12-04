@@ -1,0 +1,214 @@
+<a class="skip-link" href="#main">Skip to main content</a>
+<div class="page">
+  <header class="top">
+    <a class="brand" routerLink="/" [attr.aria-label]="brand + ' home'">
+      <app-logo />
+      <span>{{ brand }}</span>
+    </a>
+    <button type="button" class="link" (click)="signOut()"><app-icon name="logout" /> Sign out</button>
+  </header>
+
+  <main id="main" class="main">
+    @if (state() === 'loading') {
+      <p class="status" role="status">Loading…</p>
+    } @else if (state() === 'error') {
+      <div class="card">
+        <h1 tabindex="-1">We couldn't load this page</h1>
+        <p class="sub">Check your connection and try again.</p>
+        <button type="button" class="btn btn--primary cta" (click)="load()">Try again</button>
+      </div>
+    } @else {
+      <div class="progress">
+        <app-step-progress [current]="progress()" [total]="total" [labels]="labels" />
+      </div>
+
+      @if (canGoBack()) {
+        <button type="button" class="back" (click)="back()"><app-icon name="back" /> Back</button>
+      }
+
+      <p class="visually-hidden" role="status">{{ announcement() }}</p>
+
+      @if (error(); as message) {
+        <div class="banner" role="alert"><app-icon name="alert" /> {{ message }}</div>
+      }
+
+      @switch (step()) {
+        @case ('profile') {
+          <section class="card" aria-labelledby="t-profile">
+            <h1 id="t-profile" #heading tabindex="-1">Welcome{{ name() ? ', ' + name() : '' }}</h1>
+            <p class="sub">Choose a username and tell us your date of birth. Your date of birth stays private.</p>
+            <form class="stack" (submit)="$event.preventDefault(); submitProfile()" novalidate>
+              <div class="field" [class.invalid]="showUsernameFormatError() || usernameCheck() === 'unavailable'">
+                <label for="ob-username">Username</label>
+                <div class="control">
+                  <input
+                    id="ob-username"
+                    type="text"
+                    [formControl]="username"
+                    autocomplete="username"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    maxlength="20"
+                    aria-describedby="ob-username-help"
+                    [attr.aria-invalid]="showUsernameFormatError() || usernameCheck() === 'unavailable' ? 'true' : null"
+                    (blur)="usernameTouched.set(true)"
+                  />
+                  @if (usernameCheck() === 'available') {
+                    <app-icon class="ok" name="check" />
+                  }
+                </div>
+                <p id="ob-username-help" class="help" [class.err]="showUsernameFormatError() || usernameCheck() === 'unavailable'" [class.good]="usernameCheck() === 'available'">
+                  @if (usernameCheck() === 'checking') {
+                    Checking…
+                  } @else if (usernameCheck() === 'available') {
+                    &#64;{{ username.value.trim().toLowerCase() }} is available.
+                  } @else if (usernameCheck() === 'unavailable') {
+                    {{ usernameMessage() }}
+                  } @else if (showUsernameFormatError()) {
+                    Use 3 to 20 lowercase letters, numbers or underscores.
+                  } @else {
+                    3 to 20 letters, numbers or underscores.
+                  }
+                </p>
+              </div>
+
+              <div class="field" [class.invalid]="birthMessage()">
+                <label for="ob-birth">Date of birth</label>
+                <div class="control">
+                  <input
+                    id="ob-birth"
+                    type="date"
+                    [formControl]="birth"
+                    min="1900-01-01"
+                    [max]="today"
+                    autocomplete="bday"
+                    aria-describedby="ob-birth-help"
+                    [attr.aria-invalid]="birthMessage() ? 'true' : null"
+                  />
+                </div>
+                <p id="ob-birth-help" class="help" [class.err]="birthMessage()">
+                  {{ birthMessage() ?? 'You must be at least ' + 13 + ' to use ' + brand + '.' }}
+                </p>
+              </div>
+
+              <button type="submit" class="btn btn--primary cta" [disabled]="saving()">
+                {{ saving() ? 'Saving…' : 'Continue' }}
+              </button>
+            </form>
+          </section>
+        }
+
+        @case ('subjects') {
+          <section class="card" aria-labelledby="t-subjects">
+            <h1 id="t-subjects" #heading tabindex="-1">Are there any subjects you're focusing on?</h1>
+            <p class="sub">Pick up to {{ options()?.max_subjects }}. We use this to tailor your first steps.</p>
+            <div class="chips" role="group" aria-labelledby="t-subjects">
+              @for (s of options()?.subjects; track s.id) {
+                @let on = subjects().includes(s.id);
+                <button
+                  type="button"
+                  class="chip-btn"
+                  [attr.aria-pressed]="on"
+                  [disabled]="!on && atLimit()"
+                  (click)="toggleSubject(s.id)"
+                >
+                  @if (on) { <app-icon name="check" /> }
+                  {{ s.label }}
+                </button>
+              }
+            </div>
+            <p class="count">{{ subjects().length }} of {{ options()?.max_subjects }} selected</p>
+            <div class="actions">
+              <button type="button" class="btn btn--primary cta" [disabled]="saving() || !subjects().length" (click)="saveSubjects()">
+                {{ saving() ? 'Saving…' : 'Continue' }}
+              </button>
+              <button type="button" class="btn skip" [disabled]="saving()" (click)="saveSubjects(true)">Skip for now</button>
+            </div>
+          </section>
+        }
+
+        @case ('insight') {
+          <section class="card" aria-labelledby="t-insight">
+            @if (peerCount(); as count) {
+              <h1 id="t-insight" #heading tabindex="-1">
+                {{ count }} other {{ count === 1 ? 'person is' : 'people are' }} studying {{ firstSubject()?.label?.toLowerCase() }} with {{ brand }}.
+              </h1>
+              <p class="sub">You're not alone. Here is how they use it.</p>
+            } @else {
+              <h1 id="t-insight" #heading tabindex="-1">{{ firstSubject()?.label }} on {{ brand }}</h1>
+              <p class="sub">{{ insight().lead }}</p>
+            }
+            <ul class="points">
+              @for (p of insight().points; track p.text) {
+                <li><span class="dot"><app-icon [name]="p.icon" /></span> <span>{{ p.text }}</span></li>
+              }
+            </ul>
+            <div class="actions">
+              <button type="button" class="btn btn--primary cta" (click)="go('goal')">Continue</button>
+            </div>
+          </section>
+        }
+
+        @case ('goal') {
+          <section class="card" aria-labelledby="t-goal">
+            <h1 id="t-goal" #heading tabindex="-1">What brings you to {{ brand }}?</h1>
+            <p class="sub">Choose the one that fits best.</p>
+            <div class="rows" role="radiogroup" aria-labelledby="t-goal">
+              @for (g of options()?.goals; track g.id) {
+                <label class="row" [class.on]="goal() === g.id">
+                  <input type="radio" name="ob-goal" [value]="g.id" [checked]="goal() === g.id" (change)="goal.set(g.id)" />
+                  <span class="row-text">
+                    <span class="row-label">{{ g.label }}</span>
+                    @if (g.hint) { <span class="row-hint">{{ g.hint }}</span> }
+                  </span>
+                </label>
+              }
+            </div>
+            <div class="actions">
+              <button type="button" class="btn btn--primary cta" [disabled]="saving() || !goal()" (click)="saveGoal()">
+                {{ saving() ? 'Saving…' : 'Continue' }}
+              </button>
+              <button type="button" class="btn skip" [disabled]="saving()" (click)="saveGoal(true)">Skip for now</button>
+            </div>
+          </section>
+        }
+
+        @case ('frequency') {
+          <section class="card" aria-labelledby="t-frequency">
+            <h1 id="t-frequency" #heading tabindex="-1">How often do you want to study?</h1>
+            <p class="sub">A rough target is enough. You can change it later.</p>
+            <div class="rows" role="radiogroup" aria-labelledby="t-frequency">
+              @for (f of options()?.frequencies; track f.id) {
+                <label class="row" [class.on]="frequency() === f.id">
+                  <input type="radio" name="ob-frequency" [value]="f.id" [checked]="frequency() === f.id" (change)="frequency.set(f.id)" />
+                  <span class="row-text">
+                    <span class="row-label">{{ f.label }}</span>
+                    @if (f.hint) { <span class="row-hint">{{ f.hint }}</span> }
+                  </span>
+                </label>
+              }
+            </div>
+            <div class="actions">
+              <button type="button" class="btn btn--primary cta" [disabled]="saving() || !frequency()" (click)="saveFrequency()">
+                {{ saving() ? 'Saving…' : 'Finish' }}
+              </button>
+              <button type="button" class="btn skip" [disabled]="saving()" (click)="saveFrequency(true)">Skip for now</button>
+            </div>
+          </section>
+        }
+
+        @case ('done') {
+          <section class="card done" aria-labelledby="t-done">
+            <span class="badge"><app-icon name="check" /></span>
+            <h1 id="t-done" #heading tabindex="-1">You're all set{{ handle() ? ', @' + handle() : '' }}</h1>
+            <p class="sub">Add your first PDF and ask it a question.</p>
+            <div class="actions">
+              <button type="button" class="btn btn--primary cta" (click)="enter('/documents')">Upload a PDF</button>
+              <button type="button" class="btn skip" (click)="enter('/dashboard')">Go to dashboard</button>
+            </div>
+          </section>
+        }
+      }
+    }
+  </main>
+</div>

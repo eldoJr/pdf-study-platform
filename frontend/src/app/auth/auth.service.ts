@@ -6,6 +6,10 @@ export interface User {
   id: number;
   name: string;
   email: string;
+  /** Chosen during onboarding; null until then. */
+  username: string | null;
+  /** False until the whole onboarding flow is finished. */
+  onboarded: boolean;
 }
 
 export interface SignUpRequest {
@@ -62,6 +66,11 @@ export class AuthService {
 
   signOut(): Observable<void> {
     return this.http.post<void>('/api/auth/logout', {}).pipe(finalize(() => this.clear()));
+  }
+
+  /** Replace the signed-in user, for example after the profile changed. */
+  update(user: User): void {
+    this.setUser(user);
   }
 
   /** Forget the user locally (for example after the server reports an expired session). */

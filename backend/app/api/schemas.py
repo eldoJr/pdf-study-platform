@@ -1,4 +1,5 @@
 import re
+from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
@@ -46,6 +47,9 @@ class UserOut(BaseModel):
     id: int
     name: str
     email: str
+    # Null until onboarding step one is done; `onboarded` is false until the whole flow is finished.
+    username: Optional[str] = None
+    onboarded: bool = False
 
 
 class ProfileIn(BaseModel):

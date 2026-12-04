@@ -3,17 +3,17 @@
 
 form {
   display: grid;
-  gap: 1.125rem;
-  margin-block-start: 2rem;
+  gap: 1rem;
+  margin-block-start: 1.5rem;
 }
 
 .banner {
   display: flex;
   align-items: flex-start;
   gap: 0.625rem;
-  padding: 0.875rem 1rem;
+  padding: 0.75rem 0.875rem;
   border: 1px solid var(--color-danger-border);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   background: var(--color-danger-bg);
   color: #9f1239;
   font-size: var(--text-sm);
@@ -24,8 +24,8 @@ form {
 .submit {
   inline-size: 100%;
   margin-block-start: 0.5rem;
-  min-block-size: 3.25rem;
-  font-size: var(--text-base);
+  min-block-size: 2.75rem;
+  font-size: var(--text-sm);
 
   &[disabled] { opacity: 0.7; cursor: progress; }
 }

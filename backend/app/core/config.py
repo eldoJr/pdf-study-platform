@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     # Overview questions ("summarize", "key terms") read a spread of chunks from the whole document.
     overview_k: int = 14
 
+    # Youngest age allowed to register. Asked for once, during onboarding.
+    min_age_years: int = 13
+
     cookie_name: str = "lumina_session"
     # Secure cookies need HTTPS. Turn off only for local http development.
     cookie_secure: bool = True

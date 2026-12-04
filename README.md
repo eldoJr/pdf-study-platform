@@ -126,3 +126,11 @@ Generation reads up to `GENERATION_CONTEXT_CHARS` (24,000) of the chosen pages, 
 
 `PATCH /api/auth/me` (name), `POST /api/auth/password`, `POST /api/auth/delete-account`. Deleting an account removes its documents, files and all study material.
 
+
+## Onboarding
+
+After sign-up, users go through `/welcome`: username and date of birth, subjects, an overview screen, goal, and study frequency. Each step is saved as it is answered, so a reload resumes at the first unanswered step. Accounts that have not finished it are sent to `/welcome` by the route guard.
+
+- `GET /api/profile/options` (public), `GET /api/profile`, `PATCH /api/profile`, `GET /api/profile/username-available`, `GET /api/profile/peers`.
+- The overview screen shows "N other people are studying X" only when at least 10 other users picked that subject. Otherwise it shows copy about how Lumina helps, with no numbers.
+- Date of birth is private and never returned by `/api/auth/me`. The minimum age is `MIN_AGE_YEARS` (default 13).

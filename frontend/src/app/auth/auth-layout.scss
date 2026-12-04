@@ -55,7 +55,7 @@
 .pitch {
   h2 {
     max-inline-size: 18ch;
-    font-size: clamp(2rem, 1.4rem + 1.8vw, 3rem);
+    font-size: clamp(1.75rem, 1.3rem + 1.2vw, 2.25rem);
     font-weight: var(--font-weight-bold);
     line-height: 1.1;
     letter-spacing: -0.03em;
@@ -117,21 +117,23 @@
   margin-block: auto;
   padding-block: 1.5rem;
 
-  h1 { font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem); font-weight: var(--font-weight-bold); line-height: 1.15; letter-spacing: -0.03em; text-wrap: balance; }
-  .sub { margin-block-start: 0.5rem; color: var(--color-text-muted); text-wrap: pretty; }
+  h1 { font-size: clamp(1.5rem, 1.3rem + 0.6vw, 1.75rem); font-weight: var(--font-weight-bold); line-height: 1.15; letter-spacing: -0.03em; text-wrap: balance; }
+  .sub { margin-block-start: 0.375rem; font-size: var(--text-sm); color: var(--color-text-muted); text-wrap: pretty; }
 }
 
+.progress { margin-block-end: 1.25rem; }
 .logo--mobile {
-  margin-block-end: 2rem;
+  margin-block-end: 1.5rem;
   color: var(--color-text);
 }
 
 @media (min-width: 64rem) {
-  .logo--mobile { display: none; }
+  .progress { margin-block-end: 1.25rem; }
+.logo--mobile { display: none; }
 }
 
 .alt {
-  margin-block-start: 1.75rem;
+  margin-block-start: 1.25rem;
   text-align: center;
   font-size: var(--text-sm);
   color: var(--color-text-muted);

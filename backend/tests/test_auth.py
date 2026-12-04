@@ -10,7 +10,7 @@ def signup(client, **overrides):
 def test_signup_creates_user_and_sets_httponly_cookie(client):
     r = signup(client)
     assert r.status_code == 201
-    assert r.json() == {"id": 1, "name": "Ada Lovelace", "email": "ada@example.com"}
+    assert r.json() == {"id": 1, "name": "Ada Lovelace", "email": "ada@example.com", "username": None, "onboarded": False}
     assert "password" not in r.text
     cookie = r.headers["set-cookie"].lower()
     assert "lumina_session=" in cookie and "httponly" in cookie and "samesite=lax" in cookie

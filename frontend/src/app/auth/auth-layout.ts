@@ -3,18 +3,21 @@ import { RouterLink } from '@angular/router';
 import { BRAND_NAME } from '../shared/brand';
 import { Icon } from '../shared/icon/icon';
 import { Logo } from '../shared/logo/logo';
+import { StepProgress } from '../shared/step-progress/step-progress';
 
 /** Split-screen shell shared by the sign-up and sign-in pages. */
 @Component({
   selector: 'app-auth-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon, Logo],
+  imports: [RouterLink, Icon, Logo, StepProgress],
   templateUrl: './auth-layout.html',
   styleUrl: './auth-layout.scss',
 })
 export class AuthLayout {
   readonly heading = input.required<string>();
   readonly subheading = input<string>();
+  /** Set to show the sign-up progress bar at this step. */
+  readonly step = input<number>();
 
   protected readonly brand = BRAND_NAME;
   protected readonly year = new Date().getFullYear();

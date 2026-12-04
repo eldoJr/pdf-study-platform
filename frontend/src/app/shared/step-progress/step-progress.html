@@ -1,0 +1,10 @@
+<div class="wrap">
+  <ol class="bars" aria-label="Sign-up progress">
+    @for (s of steps(); track s.n) {
+      <li class="bar" [attr.data-state]="s.state" [attr.aria-current]="s.state === 'current' ? 'step' : null">
+        <span class="visually-hidden">{{ s.label }}: {{ s.state === 'done' ? 'completed' : s.state === 'current' ? 'current step' : 'not started' }}</span>
+      </li>
+    }
+  </ol>
+  <p class="count" aria-hidden="true">Step {{ shown() }} of {{ total() }}</p>
+</div>

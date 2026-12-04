@@ -1,4 +1,4 @@
-<app-auth-layout heading="Create your account" subheading="Start turning your PDFs into study material.">
+<app-auth-layout [step]="1" heading="Create your account" subheading="Start turning your PDFs into study material.">
   <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate aria-label="Create your account">
     @if (serverError(); as message) {
       <div class="banner" role="alert"><app-icon name="alert" /> {{ message }}</div>

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './auth/auth.guard';
+import { authGuard, guestGuard, welcomeGuard } from './auth/auth.guard';
 
 export const routes: Routes = [
   {
@@ -19,6 +19,12 @@ export const routes: Routes = [
     title: 'Sign in | Lumina',
     canActivate: [guestGuard],
     loadComponent: () => import('./auth/login').then((m) => m.Login),
+  },
+  {
+    path: 'welcome',
+    title: 'Welcome | Lumina',
+    canActivate: [welcomeGuard],
+    loadComponent: () => import('./onboarding/welcome').then((m) => m.Welcome),
   },
   {
     // Signed-in area: shared shell with the sidebar.

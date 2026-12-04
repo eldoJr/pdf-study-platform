@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app import models  # noqa: F401  (registers tables on Base.metadata)
-from app.api import auth, chat, documents, flashcards, overview, quizzes, summaries
+from app.api import auth, chat, documents, flashcards, overview, profile, quizzes, summaries
 from sqlalchemy import update
 
 from app.core.database import SessionLocal, engine
@@ -31,6 +31,7 @@ app.include_router(summaries.router)
 app.include_router(flashcards.router)
 app.include_router(quizzes.router)
 app.include_router(overview.router)
+app.include_router(profile.router)
 
 
 @app.get("/health")

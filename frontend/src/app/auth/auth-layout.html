@@ -28,6 +28,9 @@
         <span>{{ brand }}</span>
       </a>
 
+      @if (step(); as current) {
+        <div class="progress"><app-step-progress [current]="current" [total]="6" /></div>
+      }
       <h1>{{ heading() }}</h1>
       @if (subheading()) {
         <p class="sub">{{ subheading() }}</p>
