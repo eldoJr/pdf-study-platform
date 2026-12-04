@@ -53,7 +53,7 @@
   order: 3;
   inline-size: 100%;
 
-  ul { display: flex; gap: 0.25rem; }
+  ul { display: flex; gap: 0.25rem; overflow-x: auto; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
 
   a {
     display: flex;
@@ -115,7 +115,9 @@
 .name { font-size: var(--text-sm); font-weight: var(--font-weight-semibold); }
 .email { font-size: var(--text-xs); color: var(--color-text-inverse-muted); }
 
-.signout {
+.account-actions { display: flex; align-items: center; gap: 0.25rem; }
+
+.account-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -127,16 +129,19 @@
   border-radius: var(--radius-lg);
   background: transparent;
   color: var(--color-text-inverse-muted);
+  font: inherit;
   font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
+  text-decoration: none;
   cursor: pointer;
 
   &:hover { background: rgb(255 255 255 / 0.08); color: #fff; }
+  &.active { background: rgb(255 255 255 / 0.12); color: #fff; }
   app-icon { font-size: 1.25rem; }
 }
 
 // Icon-only on small screens; the label stays available to assistive technology.
-.signout-label {
+.account-label {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -146,8 +151,9 @@
 }
 
 @media (min-width: 64rem) {
-  .signout { flex-basis: 100%; justify-content: flex-start; margin-block-start: 0.25rem; }
-  .signout-label { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; }
+  .account-actions { flex-basis: 100%; flex-direction: column; align-items: stretch; margin-block-start: 0.25rem; }
+  .account-btn { justify-content: flex-start; }
+  .account-label { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; }
 }
 
 // ---- Content ----

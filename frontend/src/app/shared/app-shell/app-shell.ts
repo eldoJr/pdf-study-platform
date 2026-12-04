@@ -44,6 +44,9 @@ export class AppShell {
   protected readonly links = [
     { label: 'Dashboard', path: '/dashboard', icon: 'home' },
     { label: 'Documents', path: '/documents', icon: 'folder' },
+    { label: 'Flashcards', path: '/flashcards', icon: 'layers' },
+    { label: 'Summaries', path: '/summaries', icon: 'file' },
+    { label: 'Quizzes', path: '/quizzes', icon: 'quiz' },
   ] as const;
 
   protected signOut(): void {

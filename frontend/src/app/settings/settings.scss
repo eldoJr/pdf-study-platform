@@ -1,0 +1,39 @@
+:host { display: block; max-inline-size: 40rem; }
+
+.stack { display: grid; gap: 1.25rem; }
+
+.card {
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+
+  h2 { font-size: var(--text-lg); font-weight: var(--font-weight-semibold); letter-spacing: var(--tracking-tight); }
+  form { display: grid; gap: 1rem; margin-block-start: 1.25rem; }
+}
+
+.card-head { display: flex; align-items: center; gap: 1rem; }
+.sub { font-size: var(--text-sm); color: var(--color-text-muted); text-wrap: pretty; overflow-wrap: anywhere; }
+.note { font-size: var(--text-xs); color: var(--color-text-muted); margin-block-start: -0.5rem; }
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: 50%;
+  background: var(--color-brand-700);
+  color: #fff;
+  font-weight: var(--font-weight-bold);
+}
+
+.msg { display: flex; align-items: center; gap: 0.5rem; font-size: var(--text-sm); font-weight: var(--font-weight-medium); color: var(--color-brand-700); }
+.msg--bad { color: #be123c; }
+
+.actions { display: flex; justify-content: flex-end; gap: 0.75rem; }
+
+.danger { border-color: var(--color-danger-border); .actions { justify-content: flex-start; margin-block-start: 1rem; } }
+
+.dialog-body { display: grid; gap: 1rem; padding: 1.5rem; h1 { font-size: var(--text-xl); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); } }

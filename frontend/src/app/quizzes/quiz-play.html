@@ -1,0 +1,184 @@
+@switch (state()) {
+  @case ('loading') {
+    <p class="note" role="status">Loading quiz…</p>
+  }
+  @case ('missing') {
+    <div class="note" role="alert">
+      <h1>Quiz not found</h1>
+      <p>It may have been deleted.</p>
+      <a class="btn btn--primary" routerLink="/quizzes">Back to quizzes</a>
+    </div>
+  }
+  @case ('error') {
+    <div class="note" role="alert">
+      <p>We could not load this quiz.</p>
+      <button type="button" class="btn btn--outline" (click)="load()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    @if (quiz(); as q) {
+      <a class="back" routerLink="/quizzes"><app-icon name="back" /> Quizzes</a>
+
+      @switch (phase()) {
+        <!-- ============ intro ============ -->
+        @case ('intro') {
+          <header class="head">
+            <h1>{{ q.title }}</h1>
+            <p class="meta">
+              <a [routerLink]="['/documents', q.document_id]">{{ q.document_title }}</a> · {{ range(q) }} · {{ q.question_count }} questions
+            </p>
+          </header>
+
+          <section class="panel start">
+            <p>Answer each question, then check your score. You can skip questions and come back to them before you finish.</p>
+            <button type="button" class="btn btn--primary btn--lg" (click)="start()">
+              {{ q.attempts ? 'Take it again' : 'Start quiz' }} <app-icon name="arrow" />
+            </button>
+          </section>
+
+          @if (q.history.length) {
+            <section class="panel" aria-labelledby="history-title">
+              <h2 id="history-title">Your attempts</h2>
+              <ul class="history">
+                @for (h of q.history; track h.id) {
+                  <li>
+                    <span>{{ date(h.created_at) }}</span>
+                    <strong>{{ h.score }} / {{ h.total }}</strong>
+                    <span class="chip" [class.chip--green]="h.score / h.total >= 0.7" [class.chip--amber]="h.score / h.total < 0.7">
+                      {{ pct(h.score, h.total) }}%
+                    </span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        }
+
+        <!-- ============ taking ============ -->
+        @case ('taking') {
+          @if (question(); as item) {
+            <div class="progress">
+              <progress [value]="answered()" [max]="questions().length" aria-label="Questions answered"></progress>
+              <p>{{ answered() }} of {{ questions().length }} answered</p>
+            </div>
+
+            <form class="question" (submit)="$event.preventDefault()">
+              <fieldset>
+                <legend>
+                  <span class="count">Question {{ index() + 1 }} of {{ questions().length }}</span>
+                  <span #questionHeading class="prompt" tabindex="-1">{{ item.prompt }}</span>
+                </legend>
+
+                <div class="options" [class.options--tf]="item.kind === 'tf'">
+                  @for (option of item.options; track $index) {
+                    <label class="option" [class.selected]="answers()[index()] === $index">
+                      <input type="radio" [name]="'q' + item.id" [value]="$index" [checked]="answers()[index()] === $index" (change)="choose($index)" />
+                      @if (item.kind === 'mcq') {
+                        <span class="marker" aria-hidden="true">{{ letter($index) }}</span>
+                      }
+                      <span class="option-text">{{ option }}</span>
+                    </label>
+                  }
+                </div>
+              </fieldset>
+            </form>
+
+            @if (confirmSkip()) {
+              <p class="warn" role="alert">
+                <app-icon name="alert" />
+                {{ unanswered() === 1 ? '1 question is' : unanswered() + ' questions are' }} still unanswered. Press Finish again to submit anyway, or keep going.
+              </p>
+            }
+            @if (submitError(); as message) {
+              <p class="warn warn--error" role="alert"><app-icon name="alert" /> {{ message }}</p>
+            }
+
+            <div class="nav">
+              <button type="button" class="btn btn--outline" (click)="go(index() - 1)" [disabled]="index() === 0"><app-icon name="back" /> Previous</button>
+              @if (isLast()) {
+                <button type="button" class="btn btn--primary" (click)="finish()" [disabled]="submitting()" [attr.aria-busy]="submitting()">
+                  {{ submitting() ? 'Checking…' : 'Finish quiz' }}
+                </button>
+              } @else {
+                <button type="button" class="btn btn--primary" (click)="go(index() + 1)">Next <app-icon name="arrow" /></button>
+              }
+            </div>
+
+            <nav class="dots" aria-label="Jump to a question">
+              <ol>
+                @for (a of answers(); track $index) {
+                  <li>
+                    <button
+                      type="button"
+                      [class.done]="a !== null"
+                      [attr.aria-current]="$index === index() ? 'step' : null"
+                      [attr.aria-label]="'Question ' + ($index + 1) + (a !== null ? ', answered' : ', not answered')"
+                      (click)="go($index)"
+                    >{{ $index + 1 }}</button>
+                  </li>
+                }
+              </ol>
+              @if (!isLast()) {
+                <button type="button" class="link" (click)="go(questions().length - 1)">Go to the last question to finish</button>
+              }
+            </nav>
+          }
+        }
+
+        <!-- ============ results ============ -->
+        @case ('results') {
+          @if (attempt(); as a) {
+            <section class="score" aria-labelledby="score-title">
+              <p class="verdict">{{ verdict() }}</p>
+              <h1 id="score-title"><span class="big">{{ a.score }}</span> / {{ a.total }}</h1>
+              <p class="pct">{{ percent() }}% correct</p>
+              <div class="score-actions">
+                <button type="button" class="btn btn--primary" (click)="start()"><app-icon name="refresh" /> Retake quiz</button>
+                <button type="button" class="btn btn--outline" (click)="backToIntro()">Back to quiz</button>
+              </div>
+            </section>
+
+            <section aria-labelledby="review-title">
+              <h2 id="review-title" class="review-title">Review your answers</h2>
+              <ol class="review">
+                @for (r of a.results; track r.question_id; let i = $index) {
+                  <li class="item" [class.wrong]="!r.is_correct">
+                    <p class="status">
+                      @if (r.is_correct) {
+                        <span class="badge badge--ok"><app-icon name="check" /> Correct</span>
+                      } @else if (r.chosen === null) {
+                        <span class="badge badge--skip">Skipped</span>
+                      } @else {
+                        <span class="badge badge--bad"><app-icon name="close" /> Incorrect</span>
+                      }
+                      <span class="num">Question {{ i + 1 }}</span>
+                    </p>
+                    <p class="rprompt">{{ r.prompt }}</p>
+                    <dl class="answers">
+                      <div>
+                        <dt>Your answer</dt>
+                        <dd>{{ r.chosen === null ? 'No answer' : r.options[r.chosen] }}</dd>
+                      </div>
+                      @if (!r.is_correct) {
+                        <div>
+                          <dt>Correct answer</dt>
+                          <dd class="right">{{ r.options[r.correct] }}</dd>
+                        </div>
+                      }
+                    </dl>
+                    @if (r.explanation) {
+                      <p class="why">{{ r.explanation }}</p>
+                    }
+                    @if (r.page) {
+                      <a class="page-link" [routerLink]="['/documents', q.document_id]" [queryParams]="{ page: r.page }">See page {{ r.page }}</a>
+                    }
+                  </li>
+                }
+              </ol>
+            </section>
+          }
+        }
+      }
+    }
+  }
+}

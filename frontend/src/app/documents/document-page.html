@@ -1,3 +1,5 @@
+<app-generate-dialog />
+
 @switch (loadState()) {
   @case ('loading') {
     <p class="note" role="status">Loading document…</p>
@@ -24,6 +26,13 @@
           <p class="meta">{{ meta() }}</p>
         }
       </header>
+
+      <div class="create" role="group" aria-label="Create study material from this document">
+        <span class="create-label">Create</span>
+        <button type="button" class="btn btn--outline btn--sm" [disabled]="d.status !== 'ready'" (click)="create('summary')"><app-icon name="file" /> Summary</button>
+        <button type="button" class="btn btn--outline btn--sm" [disabled]="d.status !== 'ready'" (click)="create('flashcards')"><app-icon name="layers" /> Flashcards</button>
+        <button type="button" class="btn btn--outline btn--sm" [disabled]="d.status !== 'ready'" (click)="create('quiz')"><app-icon name="quiz" /> Quiz</button>
+      </div>
 
       <!-- On small screens only one pane shows at a time -->
       <div class="switch" role="group" aria-label="Show">

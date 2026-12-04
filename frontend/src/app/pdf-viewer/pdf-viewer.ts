@@ -72,6 +72,9 @@ export class PdfViewer {
   private readonly renderedAt = new Map<number, number>(); // page -> width it was rendered at
   private loadToken = 0;
   private pendingPage?: number; // requested while the viewer was hidden
+  // After jumping to a page, keep it in place for a moment while page sizes settle (scrollbars appear,
+  // the real page size replaces the estimate). Without this, a jump made early lands on the wrong page.
+  private anchor?: { page: number; until: number };
   private flashTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
@@ -85,13 +88,24 @@ export class PdfViewer {
     // Re-observe pages whenever the set of page elements changes.
     effect(() => {
       const els = this.pageEls();
-      untracked(() => this.observePages(els.map((e) => e.nativeElement)));
+      untracked(() => {
+        this.observePages(els.map((e) => e.nativeElement));
+        // A page was requested (for example from a link) before the pages were drawn.
+        if (this.pendingPage && els.length) {
+          const page = this.pendingPage;
+          this.pendingPage = undefined;
+          queueMicrotask(() => this.goToPage(page));
+        }
+      });
     });
 
     // Size changes (zoom or container resize) invalidate every rendered page.
     effect(() => {
       this.pageWidth();
-      untracked(() => this.rerenderAll());
+      untracked(() => {
+        this.keepAnchor();
+        this.rerenderAll();
+      });
     });
 
     effect(() => {
@@ -123,7 +137,13 @@ export class PdfViewer {
 
   /** Scroll to a page (1-based) and briefly outline it. */
   goToPage(page: number): void {
-    const n = Math.min(Math.max(1, Math.round(page)), this.pageCount());
+    const wanted = Math.max(1, Math.round(page));
+    // Asked before the document has loaded (a link with ?page=): remember it and apply it once pages exist.
+    if (this.pageCount() === 0) {
+      this.pendingPage = wanted;
+      return;
+    }
+    const n = Math.min(wanted, this.pageCount());
     const el = this.pageEl(n);
     // Hidden panes have no size yet (small screens). Remember the request and apply it once shown.
     if (!el || this.scroller().nativeElement.clientHeight === 0) {
@@ -132,6 +152,7 @@ export class PdfViewer {
     }
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.scroller().nativeElement.scrollTo({ top: el.offsetTop - 12, behavior: reduced ? 'auto' : 'smooth' });
+    this.anchor = { page: n, until: performance.now() + 1500 };
     this.currentPage.set(n);
     this.flash.set(n);
     clearTimeout(this.flashTimer);
@@ -256,6 +277,14 @@ export class PdfViewer {
       this.renderObserver.observe(el);
       this.currentObserver.observe(el);
     }
+  }
+
+  /** Re-align to the page we just jumped to if the layout moved under it. */
+  private keepAnchor(): void {
+    const anchor = this.anchor;
+    if (!anchor || performance.now() > anchor.until) return;
+    const el = this.pageEl(anchor.page);
+    if (el) this.scroller().nativeElement.scrollTo({ top: el.offsetTop - 12, behavior: 'auto' });
   }
 
   private rerenderAll(): void {

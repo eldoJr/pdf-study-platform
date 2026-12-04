@@ -2,7 +2,7 @@
 
 Turn PDFs into a place to ask questions, review and practise.
 
-- `frontend/`: Angular app (landing page, sign-up, sign-in, dashboard, documents, PDF viewer with chat)
+- `frontend/`: Angular app (landing page, sign-up, sign-in, dashboard, documents, PDF viewer with chat, summaries, flashcards, quizzes, settings)
 - `backend/`: Python + FastAPI (auth, documents, AI chat over your PDFs)
 - `storage/`: uploaded PDFs (`storage/uploads/<user id>/`, git-ignored)
 
@@ -108,4 +108,21 @@ Known limits to plan for when you scale beyond one server:
 - The rate limiter is per process. With N workers set `NVIDIA_REQUESTS_PER_MINUTE` to the cap divided by N.
 - SQLite and local disk suit one server. Use Postgres (with pgvector for search) and object storage for several.
 - Schema upgrades are a small add-column helper; move to Alembic before bigger changes.
+
+## Study tools
+
+Summaries, flashcards and quizzes are generated from a processed document with the chat model. Each can cover the whole document or a page range, and everything cites the pages it came from. Create them from the study page, or from each tool's own page.
+
+| Tool | Endpoints | Notes |
+|---|---|---|
+| Summaries | `POST /api/documents/{id}/summaries`, `GET/DELETE /api/summaries[/{id}]` | `length`: `short` or `detailed`. Overview, sections with page references, key terms. |
+| Flashcards | `POST /api/documents/{id}/flashcard-sets`, `GET /api/flashcard-sets[/{id}]`, `PATCH /api/flashcards/{id}`, `POST /api/flashcard-sets/{id}/reset` | 5 to 30 cards. Progress (known or not) is saved per card. Cards you miss come back later in the round. |
+| Quizzes | `POST /api/documents/{id}/quizzes`, `GET /api/quizzes[/{id}]`, `POST /api/quizzes/{id}/attempts` | 5 to 20 questions, multiple choice and true or false. Answers are never sent until an attempt is submitted. Option order is shuffled on the server. |
+| Dashboard | `GET /api/overview` | Totals for documents, cards known and average quiz score. |
+
+Generation reads up to `GENERATION_CONTEXT_CHARS` (24,000) of the chosen pages, spread evenly when the range is longer. The model is asked for JSON (`response_format: json_object`), every item is validated, bad items are dropped, and a thin or malformed reply is retried once before returning a 502. Requests are synchronous and take about 5 to 15 seconds.
+
+## Account
+
+`PATCH /api/auth/me` (name), `POST /api/auth/password`, `POST /api/auth/delete-account`. Deleting an account removes its documents, files and all study material.
 

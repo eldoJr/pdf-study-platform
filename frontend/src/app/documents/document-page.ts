@@ -5,6 +5,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { ChatPanel } from '../chat/chat-panel';
 import { PdfViewer } from '../pdf-viewer/pdf-viewer';
+import { GenerateDialog } from '../study/generate-dialog';
+import { StudyKind } from '../study/models';
 import { pluralise } from '../shared/format';
 import { Icon } from '../shared/icon/icon';
 import { DocumentsService, PdfDocument } from './documents.service';
@@ -14,16 +16,25 @@ type Pane = 'document' | 'chat';
 /** Study view: the PDF on one side, a chat about it on the other. */
 @Component({
   selector: 'app-document-page',
-  imports: [RouterLink, PdfViewer, ChatPanel, Icon],
+  imports: [RouterLink, PdfViewer, ChatPanel, Icon, GenerateDialog],
   templateUrl: './document-page.html',
   styleUrl: './document-page.scss',
 })
 export class DocumentPage {
   private readonly docs = inject(DocumentsService);
   private readonly viewer = viewChild(PdfViewer);
+  private readonly generate = viewChild(GenerateDialog);
+  private readonly route = inject(ActivatedRoute);
+  private openedPage = false;
 
   private readonly id = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((p) => Number(p.get('id')))),
+    { initialValue: NaN },
+  );
+
+  /** A page to open at, from a link such as /documents/3?page=14. */
+  private readonly requestedPage = toSignal(
+    this.route.queryParamMap.pipe(map((p) => Number(p.get('page')))),
     { initialValue: NaN },
   );
 
@@ -43,6 +54,21 @@ export class DocumentPage {
       const id = this.id();
       untracked(() => this.load(id));
     });
+
+    // Once the viewer exists, jump to the page the link asked for (the viewer waits for its pages itself).
+    effect(() => {
+      const viewer = this.viewer();
+      const page = this.requestedPage();
+      if (viewer && Number.isInteger(page) && page > 0 && !this.openedPage) {
+        this.openedPage = true;
+        untracked(() => viewer.goToPage(page));
+      }
+    });
+  }
+
+  protected create(kind: StudyKind): void {
+    const doc = this.doc();
+    if (doc) this.generate()?.open(kind, doc.id);
   }
 
   protected goToPage(page: number): void {
@@ -71,6 +97,7 @@ export class DocumentPage {
   }
 
   private load(id: number): void {
+    this.openedPage = false;
     clearTimeout(this.pollTimer);
     if (!Number.isInteger(id)) {
       this.loadState.set('missing');

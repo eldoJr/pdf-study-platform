@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     ocr_image_max_side: int = 1800  # pixels; about 150 DPI for an A4 page
     ocr_max_tokens: int = 4096
 
+    # Study material (summaries, flashcards, quizzes): how much of the document the model reads at once.
+    generation_context_chars: int = 24000
+    generation_max_tokens: int = 4096
+
     # Calls per minute this server process may make to NVIDIA. The free tier caps at 40, so stay
     # under it. Set 0 on a paid or self-hosted endpoint that has no such cap.
     nvidia_requests_per_minute: int = 35

@@ -41,7 +41,46 @@ export const routes: Routes = [
         title: 'Study | Lumina',
         loadComponent: () => import('./documents/document-page').then((m) => m.DocumentPage),
       },
+      {
+        path: 'flashcards',
+        title: 'Flashcards | Lumina',
+        loadComponent: () => import('./flashcards/flashcard-sets').then((m) => m.FlashcardSets),
+      },
+      {
+        path: 'flashcards/:id',
+        title: 'Study flashcards | Lumina',
+        loadComponent: () => import('./flashcards/flashcard-study').then((m) => m.FlashcardStudy),
+      },
+      {
+        path: 'summaries',
+        title: 'Summaries | Lumina',
+        loadComponent: () => import('./summaries/summaries').then((m) => m.Summaries),
+      },
+      {
+        path: 'summaries/:id',
+        title: 'Summary | Lumina',
+        loadComponent: () => import('./summaries/summary-view').then((m) => m.SummaryView),
+      },
+      {
+        path: 'quizzes',
+        title: 'Quizzes | Lumina',
+        loadComponent: () => import('./quizzes/quizzes').then((m) => m.Quizzes),
+      },
+      {
+        path: 'quizzes/:id',
+        title: 'Quiz | Lumina',
+        loadComponent: () => import('./quizzes/quiz-play').then((m) => m.QuizPlay),
+      },
+      {
+        path: 'settings',
+        title: 'Settings | Lumina',
+        loadComponent: () => import('./settings/settings').then((m) => m.Settings),
+      },
     ],
   },
-  { path: '**', redirectTo: '' },
+  {
+    path: '**',
+    title: 'Page not found | Lumina',
+    loadComponent: () => import('./shared/not-found/not-found').then((m) => m.NotFound),
+  },
 ];

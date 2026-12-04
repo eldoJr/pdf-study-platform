@@ -28,6 +28,8 @@ class FakeNvidia:
         self.chat_reply = "Mitochondria produce most of the cell's ATP [p. 2]."
         self.embed_calls: List[tuple] = []
         self.chat_messages: List[List[dict]] = []
+        self.chat_replies: List[str] = []
+        self.json_modes: List[bool] = []
         self.ocr_calls = 0
         # background colour of a scanned test page -> the text "printed" on it
         self.ocr_texts: Dict[Tuple[int, int, int], str] = {}
@@ -54,10 +56,14 @@ class FakeNvidia:
         scored = [(i, float(len(q & set(_words(p))))) for i, p in enumerate(passages)]
         return sorted(scored, key=lambda pair: pair[1], reverse=True)
 
-    def chat(self, messages, max_tokens=None, temperature=0.2):
+    def chat(self, messages, max_tokens=None, temperature=0.2, json_mode=False):
         if self.fail_chat:
             raise NvidiaError("NVIDIA API returned HTTP 500.")
         self.chat_messages.append(messages)
+        self.json_modes.append(json_mode)
+        replies = self.chat_replies
+        if replies:  # scripted sequence: each call gets the next reply (the last one repeats)
+            return replies.pop(0) if len(replies) > 1 else replies[0]
         return self.chat_reply
 
     def ocr(self, image_jpeg):

@@ -25,9 +25,25 @@
   </ul>
 </section>
 
+<section aria-labelledby="tools-title">
+  <h2 id="tools-title" class="tools-title">Study tools</h2>
+  <ul class="tools">
+    @for (t of tools(); track t.path) {
+      <li class="tool">
+        <span class="tool-icon"><app-icon [name]="t.icon" /></span>
+        <div class="tool-text">
+          <h3><a [routerLink]="t.path" class="stretch">{{ t.label }}</a></h3>
+          <p>{{ t.line }}</p>
+        </div>
+        <span class="tool-cta">{{ t.cta }} <app-icon name="arrow" /></span>
+      </li>
+    }
+  </ul>
+</section>
+
 <div class="columns">
   <section class="recent" aria-labelledby="recent-title">
-    <div class="section-head">
+    <div class="block-head">
       <h2 id="recent-title">Recent documents</h2>
       @if (docs.count()) {
         <a routerLink="/documents" class="more">View all</a>

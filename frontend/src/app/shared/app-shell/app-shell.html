@@ -26,10 +26,16 @@
         <p class="name">{{ user()?.name }}</p>
         <p class="email">{{ user()?.email }}</p>
       </div>
-      <button type="button" class="signout" (click)="signOut()">
-        <app-icon name="logout" />
-        <span class="signout-label">Sign out</span>
-      </button>
+      <div class="account-actions">
+        <a class="account-btn" routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <app-icon name="settings" />
+          <span class="account-label">Settings</span>
+        </a>
+        <button type="button" class="account-btn" (click)="signOut()">
+          <app-icon name="logout" />
+          <span class="account-label">Sign out</span>
+        </button>
+      </div>
     </div>
   </aside>
 

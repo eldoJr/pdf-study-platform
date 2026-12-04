@@ -1,0 +1,90 @@
+@switch (state()) {
+  @case ('loading') {
+    <p class="note" role="status">Loading summary…</p>
+  }
+  @case ('missing') {
+    <div class="note" role="alert">
+      <h1>Summary not found</h1>
+      <p>It may have been deleted.</p>
+      <a class="btn btn--primary" routerLink="/summaries">Back to summaries</a>
+    </div>
+  }
+  @case ('error') {
+    <div class="note" role="alert">
+      <p>We could not load this summary.</p>
+      <button type="button" class="btn btn--outline" (click)="load()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    @if (summary(); as s) {
+      <a class="back" routerLink="/summaries"><app-icon name="back" /> Summaries</a>
+
+      <header class="head">
+        <div>
+          <h1>{{ s.title }}</h1>
+          <p class="meta">
+            <a [routerLink]="['/documents', s.document_id]">{{ s.document_title }}</a> ·
+            {{ range(s) }} · {{ s.length === 'detailed' ? 'Detailed' : 'Short' }} · {{ date(s.created_at) }}
+          </p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn btn--outline btn--sm" (click)="copy()">
+            <app-icon name="copy" /> {{ copied() ? 'Copied' : 'Copy as text' }}
+          </button>
+          <button type="button" class="icon-btn icon-btn--danger" aria-label="Delete this summary" (click)="askToDelete()">
+            <app-icon name="trash" />
+          </button>
+        </div>
+      </header>
+      <p class="visually-hidden" role="status">{{ copied() ? 'Summary copied to the clipboard.' : '' }}</p>
+
+      <article class="sheet">
+        <section aria-labelledby="overview-title">
+          <h2 id="overview-title" class="label">Overview</h2>
+          <p class="overview">{{ s.content.overview }}</p>
+        </section>
+
+        @for (section of s.content.sections; track section.heading) {
+          <section class="block">
+            <h2>{{ section.heading }}</h2>
+            <ul class="points">
+              @for (point of section.points; track $index) {
+                <li>{{ point }}</li>
+              }
+            </ul>
+            @if (section.pages.length) {
+              <p class="pages">
+                <span class="visually-hidden">Found on</span>
+                @for (page of section.pages; track page) {
+                  <a class="chip chip--green" [routerLink]="['/documents', s.document_id]" [queryParams]="{ page: page }" [attr.aria-label]="'Open page ' + page + ' of the document'">p. {{ page }}</a>
+                }
+              </p>
+            }
+          </section>
+        }
+
+        @if (s.content.key_terms.length) {
+          <section aria-labelledby="terms-title">
+            <h2 id="terms-title" class="label">Key terms</h2>
+            <dl class="terms">
+              @for (t of s.content.key_terms; track t.term) {
+                <div>
+                  <dt>{{ t.term }}</dt>
+                  <dd>{{ t.definition }}</dd>
+                </div>
+              }
+            </dl>
+          </section>
+        }
+      </article>
+    }
+  }
+}
+
+<app-confirm-dialog
+  heading="Delete this summary?"
+  message="It will be removed for good. You can always create another from the document."
+  [busy]="deleting()"
+  [error]="deleteError()"
+  (confirmed)="delete()"
+/>

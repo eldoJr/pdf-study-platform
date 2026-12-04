@@ -1,0 +1,62 @@
+<header class="page-head">
+  <div>
+    <h1>Flashcards</h1>
+    <p class="lead">Flip through the key ideas and keep reviewing what you have not learned yet.</p>
+  </div>
+  <button type="button" class="btn btn--primary" (click)="create()"><app-icon name="plus" /> New flashcards</button>
+</header>
+
+@switch (state()) {
+  @case ('loading') {
+    <p class="muted" role="status">Loading your flashcards…</p>
+  }
+  @case ('error') {
+    <div class="banner-error" role="alert">
+      <app-icon name="alert" /> We could not load your flashcards.
+      <button type="button" class="retry" (click)="load()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    @if (items().length) {
+      <ul class="lib-grid">
+        @for (s of items(); track s.id) {
+          <li class="lib-card">
+            <div class="tags">
+              <span class="chip" [class.chip--green]="s.total > 0 && s.known === s.total">
+                {{ s.total > 0 && s.known === s.total ? 'All learned' : s.total + ' cards' }}
+              </span>
+              <span class="chip">{{ range(s) }}</span>
+            </div>
+            <h2><a class="stretch" [routerLink]="['/flashcards', s.id]">{{ s.title }}</a></h2>
+            <div class="progress-wrap">
+              <progress [value]="s.known" [max]="s.total || 1" [attr.aria-label]="'Cards known in ' + s.title"></progress>
+              <span class="progress-text">{{ s.known }} of {{ s.total }} known</span>
+            </div>
+            <div class="foot">
+              <span class="meta">{{ s.document_title }} · {{ date(s.created_at) }}</span>
+              <button type="button" class="icon-btn icon-btn--danger above" [attr.aria-label]="'Delete ' + s.title" (click)="askToDelete(s)">
+                <app-icon name="trash" />
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="empty-state">
+        <span class="empty-icon"><app-icon name="layers" /></span>
+        <h2>No flashcards yet</h2>
+        <p>Choose a document and we will turn its key ideas into cards. Mark what you know, and the rest keep coming back until you do.</p>
+        <button type="button" class="btn btn--primary" (click)="create()"><app-icon name="plus" /> Create your first set</button>
+      </div>
+    }
+  }
+}
+
+<app-generate-dialog />
+<app-confirm-dialog
+  heading="Delete this flashcard set?"
+  [message]="pending()?.title ?? ''"
+  [busy]="deleting()"
+  [error]="deleteError()"
+  (confirmed)="delete()"
+/>

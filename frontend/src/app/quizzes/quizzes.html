@@ -1,0 +1,64 @@
+<header class="page-head">
+  <div>
+    <h1>Quizzes</h1>
+    <p class="lead">Check what you actually remember, with instant feedback and explanations.</p>
+  </div>
+  <button type="button" class="btn btn--primary" (click)="create()"><app-icon name="plus" /> New quiz</button>
+</header>
+
+@switch (state()) {
+  @case ('loading') {
+    <p class="muted" role="status">Loading your quizzes…</p>
+  }
+  @case ('error') {
+    <div class="banner-error" role="alert">
+      <app-icon name="alert" /> We could not load your quizzes.
+      <button type="button" class="retry" (click)="load()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    @if (items().length) {
+      <ul class="lib-grid">
+        @for (q of items(); track q.id) {
+          <li class="lib-card">
+            <div class="tags">
+              <span class="chip">{{ q.question_count }} questions</span>
+              @if (q.best_percent !== null) {
+                <span class="chip" [class.chip--green]="q.best_percent >= 70" [class.chip--amber]="q.best_percent < 70">Best {{ q.best_percent }}%</span>
+              } @else {
+                <span class="chip">Not taken yet</span>
+              }
+              <span class="chip">{{ range(q) }}</span>
+            </div>
+            <h2><a class="stretch" [routerLink]="['/quizzes', q.id]">{{ q.title }}</a></h2>
+            <p class="meta">
+              {{ q.attempts ? q.attempts + (q.attempts === 1 ? ' attempt' : ' attempts') + ', last ' + q.last_percent + '%' : 'Ready when you are' }}
+            </p>
+            <div class="foot">
+              <span class="meta">{{ q.document_title }} · {{ date(q.created_at) }}</span>
+              <button type="button" class="icon-btn icon-btn--danger above" [attr.aria-label]="'Delete ' + q.title" (click)="askToDelete(q)">
+                <app-icon name="trash" />
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="empty-state">
+        <span class="empty-icon"><app-icon name="quiz" /></span>
+        <h2>No quizzes yet</h2>
+        <p>Create a quiz from any processed document. Each question has an explanation and a link back to the page it came from.</p>
+        <button type="button" class="btn btn--primary" (click)="create()"><app-icon name="plus" /> Create your first quiz</button>
+      </div>
+    }
+  }
+}
+
+<app-generate-dialog />
+<app-confirm-dialog
+  heading="Delete this quiz?"
+  [message]="(pending()?.title ?? '') + ' and your scores for it will be removed.'"
+  [busy]="deleting()"
+  [error]="deleteError()"
+  (confirmed)="delete()"
+/>

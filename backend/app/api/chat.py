@@ -1,17 +1,17 @@
-from typing import Iterator, List, Literal
+from typing import List, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, get_nvidia
 from app.core.database import get_db
 from app.models.document import Document
 from app.models.user import User
-from app.services import nvidia_client, rag_service
+from app.services import rag_service
 from app.services.embedding_service import READY
-from app.services.nvidia_client import NotConfigured, NvidiaClient, NvidiaError
+from app.services.nvidia_client import NvidiaClient, NvidiaError
 
 router = APIRouter(prefix="/api/documents", tags=["chat"])
 
@@ -47,17 +47,6 @@ class ChatOut(BaseModel):
     # How the excerpts were chosen: "excerpts" (similar passages), "pages" (pages named in the
     # question) or "overview" (a sample from the whole document).
     scope: str
-
-
-def get_nvidia() -> Iterator[NvidiaClient]:
-    try:
-        client = nvidia_client.make_client()
-    except NotConfigured:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "AI features are not set up on this server yet.")
-    try:
-        yield client
-    finally:
-        client.close()
 
 
 @router.post("/{doc_id}/chat", response_model=ChatOut)

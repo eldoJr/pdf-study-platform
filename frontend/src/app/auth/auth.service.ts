@@ -47,6 +47,19 @@ export class AuthService {
     );
   }
 
+  updateName(name: string): Observable<User> {
+    return this.http.patch<User>('/api/auth/me', { name }).pipe(tap((u) => this.setUser(u)));
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http.post<void>('/api/auth/password', { current_password: currentPassword, new_password: newPassword });
+  }
+
+  /** Permanently deletes the account and everything in it. */
+  deleteAccount(password: string): Observable<void> {
+    return this.http.post<void>('/api/auth/delete-account', { password }).pipe(finalize(() => this.clear()));
+  }
+
   signOut(): Observable<void> {
     return this.http.post<void>('/api/auth/logout', {}).pipe(finalize(() => this.clear()));
   }

@@ -1,0 +1,57 @@
+<header class="page-head">
+  <div>
+    <h1>Summaries</h1>
+    <p class="lead">The main ideas of your documents, ready to revise from.</p>
+  </div>
+  <button type="button" class="btn btn--primary" (click)="create()"><app-icon name="plus" /> New summary</button>
+</header>
+
+@switch (state()) {
+  @case ('loading') {
+    <p class="muted" role="status">Loading your summaries…</p>
+  }
+  @case ('error') {
+    <div class="banner-error" role="alert">
+      <app-icon name="alert" /> We could not load your summaries.
+      <button type="button" class="retry" (click)="load()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    @if (items().length) {
+      <ul class="lib-grid">
+        @for (s of items(); track s.id) {
+          <li class="lib-card">
+            <div class="tags">
+              <span class="chip" [class.chip--green]="s.length === 'detailed'">{{ s.length === 'detailed' ? 'Detailed' : 'Short' }}</span>
+              <span class="chip">{{ range(s) }}</span>
+            </div>
+            <h2><a class="stretch" [routerLink]="['/summaries', s.id]">{{ s.title }}</a></h2>
+            <p class="overview">{{ s.overview }}</p>
+            <div class="foot">
+              <span class="meta">{{ s.document_title }} · {{ date(s.created_at) }}</span>
+              <button type="button" class="icon-btn icon-btn--danger above" [attr.aria-label]="'Delete ' + s.title" (click)="askToDelete(s)">
+                <app-icon name="trash" />
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="empty-state">
+        <span class="empty-icon"><app-icon name="file" /></span>
+        <h2>No summaries yet</h2>
+        <p>Pick a document and get its key ideas in a few seconds, from a quick overview to a detailed breakdown.</p>
+        <button type="button" class="btn btn--primary" (click)="create()"><app-icon name="plus" /> Create your first summary</button>
+      </div>
+    }
+  }
+}
+
+<app-generate-dialog />
+<app-confirm-dialog
+  heading="Delete this summary?"
+  [message]="pending()?.title ?? ''"
+  [busy]="deleting()"
+  [error]="deleteError()"
+  (confirmed)="delete()"
+/>

@@ -64,6 +64,17 @@
   button[aria-pressed='true'] { background: var(--color-surface); color: var(--color-text); box-shadow: var(--shadow-sm); }
 }
 
+// ---- Create study material ----
+.create {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-end: 1rem;
+}
+.create-label { margin-inline-end: 0.25rem; font-size: var(--text-sm); font-weight: var(--font-weight-semibold); color: var(--color-text-muted); }
+.create .btn[disabled] { cursor: not-allowed; }
+
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

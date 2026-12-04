@@ -182,7 +182,9 @@ class NvidiaClient:
         return sorted(ranked, key=lambda pair: pair[1], reverse=True)
 
     # ---- chat ----
-    def _complete(self, model: str, messages: List[dict], max_tokens: int, temperature: float) -> Tuple[str, Optional[str]]:
+    def _complete(
+        self, model: str, messages: List[dict], max_tokens: int, temperature: float, json_mode: bool = False
+    ) -> Tuple[str, Optional[str]]:
         payload = {
             "model": model,
             "messages": messages,
@@ -192,6 +194,8 @@ class NvidiaClient:
         }
         if self._settings.chat_disable_thinking:
             payload["chat_template_kwargs"] = {"enable_thinking": False}
+        if json_mode:
+            payload["response_format"] = {"type": "json_object"}  # guarantees syntactically valid JSON
         body = self._post(f"{self._settings.nvidia_base_url}/chat/completions", payload)
         try:
             choice = body["choices"][0]
@@ -202,9 +206,11 @@ class NvidiaClient:
         # Some models print their reasoning in <think> tags; users should only see the answer.
         return re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip(), finish
 
-    def chat(self, messages: List[dict], max_tokens: Optional[int] = None, temperature: float = 0.2) -> str:
+    def chat(
+        self, messages: List[dict], max_tokens: Optional[int] = None, temperature: float = 0.2, json_mode: bool = False
+    ) -> str:
         answer, finish = self._complete(
-            self._settings.chat_model, messages, max_tokens or self._settings.chat_max_tokens, temperature
+            self._settings.chat_model, messages, max_tokens or self._settings.chat_max_tokens, temperature, json_mode
         )
         if not answer:
             # Never pass an empty reply on as if it were an answer.

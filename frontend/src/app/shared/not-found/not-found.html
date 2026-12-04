@@ -1,0 +1,20 @@
+<main class="page" id="main">
+  <a class="logo" routerLink="/" [attr.aria-label]="brand + ' home'">
+    <app-logo />
+    <span>{{ brand }}</span>
+  </a>
+
+  <p class="code" aria-hidden="true">404</p>
+  <h1>We could not find that page</h1>
+  <p class="text">The link may be broken, or the page may have been moved or deleted.</p>
+
+  <div class="actions">
+    @if (signedIn()) {
+      <a class="btn btn--primary" routerLink="/dashboard">Go to your dashboard</a>
+      <a class="btn btn--outline" routerLink="/documents">Your documents</a>
+    } @else {
+      <a class="btn btn--primary" routerLink="/">Go to the home page</a>
+      <a class="btn btn--outline" routerLink="/login">Sign in</a>
+    }
+  </div>
+</main>

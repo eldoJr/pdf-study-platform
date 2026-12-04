@@ -1,0 +1,17 @@
+<dialog #dlg class="modal" aria-labelledby="confirm-title" aria-describedby="confirm-desc" (cancel)="onCancel($event)">
+  <div class="body">
+    <h1 id="confirm-title">{{ heading() }}</h1>
+    <p id="confirm-desc" class="desc">{{ message() }}</p>
+
+    @if (error(); as message) {
+      <p class="error" role="alert"><app-icon name="alert" /> {{ message }}</p>
+    }
+
+    <form method="dialog" class="actions">
+      <button class="btn btn--outline" value="cancel" autofocus [disabled]="busy()">Cancel</button>
+      <button type="button" class="btn btn--danger" [disabled]="busy()" (click)="confirmed.emit()">
+        {{ busy() ? busyLabel() : confirmLabel() }}
+      </button>
+    </form>
+  </div>
+</dialog>

@@ -1,0 +1,91 @@
+@switch (state()) {
+  @case ('loading') {
+    <p class="note" role="status">Loading flashcards…</p>
+  }
+  @case ('missing') {
+    <div class="note" role="alert">
+      <h1>Flashcard set not found</h1>
+      <p>It may have been deleted.</p>
+      <a class="btn btn--primary" routerLink="/flashcards">Back to flashcards</a>
+    </div>
+  }
+  @case ('error') {
+    <div class="note" role="alert">
+      <p>We could not load these flashcards.</p>
+      <button type="button" class="btn btn--outline" (click)="load()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    @if (set(); as s) {
+      <a class="back" routerLink="/flashcards"><app-icon name="back" /> Flashcards</a>
+
+      <header class="head">
+        <h1>{{ s.title }}</h1>
+        <p class="meta">
+          <a [routerLink]="['/documents', s.document_id]">{{ s.document_title }}</a> · {{ range(s) }}
+        </p>
+      </header>
+
+      <div class="progress">
+        <progress [value]="known()" [max]="total()" aria-label="Cards known"></progress>
+        <p><strong>{{ known() }}</strong> of {{ total() }} known</p>
+      </div>
+
+      @if (saveError()) {
+        <p class="banner-error" role="alert"><app-icon name="alert" /> We could not save your progress. Check your connection.</p>
+      }
+
+      @if (finished()) {
+        <section class="done" aria-labelledby="done-title">
+          <span class="done-icon"><app-icon name="check" /></span>
+          <h2 id="done-title">You know all {{ total() }} cards</h2>
+          <p>Nice work. Come back later and study them again to keep them fresh.</p>
+          <div class="done-actions">
+            <button type="button" class="btn btn--primary" (click)="restart()"><app-icon name="refresh" /> Study again</button>
+            <a class="btn btn--outline" routerLink="/flashcards">Back to flashcards</a>
+          </div>
+        </section>
+      } @else if (current(); as card) {
+        <section class="stage" aria-label="Study cards">
+          <p class="left">{{ queue().length }} left this round</p>
+
+          <button
+            #cardBtn
+            type="button"
+            class="card"
+            [class.is-back]="flipped()"
+            [attr.aria-label]="flipped() ? 'Answer. Press to see the question again.' : 'Question. Press to reveal the answer.'"
+            (click)="flip()"
+          >
+            <span class="side">{{ flipped() ? 'Answer' : 'Question' }}</span>
+            <span class="text">{{ flipped() ? card.back : card.front }}</span>
+            <span class="hint">{{ flipped() ? 'Press to flip back' : 'Press Space or Enter to reveal' }}</span>
+          </button>
+
+          @if (flipped() && card.page) {
+            <p class="source">
+              <a [routerLink]="['/documents', s.document_id]" [queryParams]="{ page: card.page }">See page {{ card.page }} in the document</a>
+            </p>
+          }
+
+          <div class="choices">
+            <button type="button" class="btn btn--outline learn" [disabled]="!flipped()" (click)="mark(false)">
+              <app-icon name="close" /> Still learning <kbd aria-hidden="true">←</kbd>
+            </button>
+            <button type="button" class="btn btn--primary know" [disabled]="!flipped()" (click)="mark(true)">
+              <app-icon name="check" /> Got it <kbd aria-hidden="true">→</kbd>
+            </button>
+          </div>
+          <p class="tip">Flip the card first, then use the buttons or the arrow keys.</p>
+
+          <div class="tools">
+            <button type="button" class="tool" (click)="shuffle()"><app-icon name="shuffle" /> Shuffle</button>
+            <button type="button" class="tool" (click)="restart()"><app-icon name="refresh" /> Reset progress</button>
+          </div>
+        </section>
+      }
+
+      <p class="visually-hidden" role="status" aria-live="polite">{{ announcement() }}</p>
+    }
+  }
+}

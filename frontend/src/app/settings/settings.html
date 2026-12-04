@@ -1,0 +1,115 @@
+<header class="page-head">
+  <div>
+    <h1>Settings</h1>
+    <p class="lead">Manage your account.</p>
+  </div>
+</header>
+
+<div class="stack">
+  <section class="card" aria-labelledby="profile-title">
+    <div class="card-head">
+      <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+      <div>
+        <h2 id="profile-title">Profile</h2>
+        <p class="sub">{{ user()?.email }}</p>
+      </div>
+    </div>
+
+    <form [formGroup]="profile" (ngSubmit)="saveProfile()" novalidate>
+      <app-field
+        fieldId="settings-name"
+        label="Full name"
+        autocomplete="name"
+        [control]="profile.controls.name"
+        [messages]="nameMessages"
+        [submitted]="profileSubmitted()"
+      />
+      <p class="note">Your email address is used to sign in and cannot be changed here.</p>
+
+      @if (profileMessage(); as m) {
+        <p class="msg" [class.msg--bad]="!m.ok" [attr.role]="m.ok ? 'status' : 'alert'">
+          <app-icon [name]="m.ok ? 'check' : 'alert'" /> {{ m.text }}
+        </p>
+      }
+      <div class="actions">
+        <button type="submit" class="btn btn--primary" [disabled]="profileSaving() || !nameChanged()">
+          {{ profileSaving() ? 'Saving…' : 'Save changes' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="password-title">
+    <h2 id="password-title">Password</h2>
+    <p class="sub">Choose a new password for signing in.</p>
+
+    <form [formGroup]="password" (ngSubmit)="savePassword()" novalidate>
+      <app-field
+        fieldId="settings-current"
+        label="Current password"
+        type="password"
+        autocomplete="current-password"
+        [control]="password.controls.current"
+        [messages]="currentMessages"
+        [submitted]="passwordSubmitted()"
+      />
+      <app-field
+        fieldId="settings-new"
+        label="New password"
+        type="password"
+        autocomplete="new-password"
+        hint="At least 8 characters, with a letter and a number."
+        [control]="password.controls.next"
+        [messages]="nextMessages"
+        [submitted]="passwordSubmitted()"
+      />
+
+      @if (passwordMessage(); as m) {
+        <p class="msg" [class.msg--bad]="!m.ok" [attr.role]="m.ok ? 'status' : 'alert'">
+          <app-icon [name]="m.ok ? 'check' : 'alert'" /> {{ m.text }}
+        </p>
+      }
+      <div class="actions">
+        <button type="submit" class="btn btn--primary" [disabled]="passwordSaving()">
+          {{ passwordSaving() ? 'Changing…' : 'Change password' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card danger" aria-labelledby="danger-title">
+    <h2 id="danger-title">Delete account</h2>
+    <p class="sub">
+      This permanently removes your account, your uploaded documents, and every summary, flashcard set and quiz made from them. It cannot be undone.
+    </p>
+    <div class="actions">
+      <button type="button" class="btn btn--danger" (click)="openDelete()">Delete my account…</button>
+    </div>
+  </section>
+</div>
+
+<dialog #deleteDialog class="modal" aria-labelledby="delete-account-title" (cancel)="onCancel($event)">
+  <form class="dialog-body" (submit)="$event.preventDefault(); deleteAccount()" novalidate>
+    <h1 id="delete-account-title">Delete your account?</h1>
+    <p class="sub">Everything you have uploaded or created will be deleted for good. Enter your password to confirm.</p>
+
+    <app-field
+      fieldId="settings-confirm"
+      label="Password"
+      type="password"
+      autocomplete="current-password"
+      [control]="confirmPassword"
+      [messages]="confirmMessages"
+      [submitted]="deleteSubmitted()"
+    />
+
+    @if (deleteError(); as message) {
+      <p class="msg msg--bad" role="alert"><app-icon name="alert" /> {{ message }}</p>
+    }
+
+    <div class="actions">
+      <button type="button" class="btn btn--outline" autofocus (click)="closeDelete()" [disabled]="deleting()">Cancel</button>
+      <button type="submit" class="btn btn--danger" [disabled]="deleting()">{{ deleting() ? 'Deleting…' : 'Delete everything' }}</button>
+    </div>
+  </form>
+</dialog>
