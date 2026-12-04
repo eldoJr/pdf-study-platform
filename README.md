@@ -61,7 +61,7 @@ One `NVIDIA_API_KEY` in `backend/.env` powers everything. Without it, uploads st
 | Reranking | `nvidia/nemotron-3.5-rerank-1b` | `RERANK_MODEL` |
 | Chat | `nvidia/nemotron-3.5-lightning-30b-a3b` | `CHAT_MODEL` |
 
-After upload, each PDF is processed in the background: text is extracted per page, split into chunks that never cross a page, embedded, and stored (vectors live in the `chunks` table and are searched with NumPy). Status goes `processing` then `ready`, or `no_text` for scanned PDFs, or `failed` (retry with `POST /api/documents/{id}/process`).
+After upload, each PDF is processed in the background: text is extracted per page (pages with no text layer are read with a vision model, see below), split into chunks that never cross a page, embedded, and stored (vectors live in the `chunks` table and are searched with NumPy). Status goes `processing` then `ready`, or `no_text` for scanned PDFs, or `failed` (retry with `POST /api/documents/{id}/process`).
 
 `POST /api/documents/{id}/chat` with `{message, history}` returns `{answer, sources: [{page, text, score}], scope}`. The model answers only from excerpts, citing `[p. N]`. How the excerpts are chosen depends on the question (`scope`):
 
@@ -82,4 +82,30 @@ cd backend && .venv/bin/python -m scripts.nvidia_smoke
 ## Study page
 
 `/documents/:id` shows the PDF (rendered with pdf.js, loaded only on this page) next to the chat. Page citations like `[p. 14]` in answers are links that scroll the viewer to that page. On small screens a Document/Chat switch shows one pane at a time. Citations to pages that do not exist in the document are left as plain text.
+
+## Scanned PDFs (OCR)
+
+Pages with no selectable text (scans, photos, "compressed" PDFs made of images) are read by a vision-language model, `nvidia/nemotron-3.5-super-vl-120b-a12b`, through the same endpoint and key as chat. Only pages that need it are sent, blank paper is skipped without an API call, and the page text then goes through the normal chunk, embed and chat pipeline. Progress shows as "Reading scanned pages: 34 of 86". A document with no readable text can be re-run with **Read again**.
+
+Measured on a degraded synthetic scan (rotated, blurred, noisy, heavy JPEG): the vision model recovered 100% of the words in about 2.6 s per page, a CPU OCR engine 68%. Thinking is off for OCR; turning it on added time and no accuracy.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `OCR_ENABLED` | true | Read scanned pages. |
+| `OCR_MODEL` | `nvidia/nemotron-3.5-super-vl-120b-a12b` | Any OpenAI-compatible vision model on your endpoint. |
+| `OCR_MAX_PAGES` | 200 | Scanned pages per document; larger documents are refused up front. |
+| `OCR_CONCURRENCY` | 3 | Pages read in parallel. |
+| `NVIDIA_REQUESTS_PER_MINUTE` | 35 | Cap on calls from this server process. NVIDIA's free tier allows 40. `0` = no cap. |
+
+Rate-limit (429) and server errors are retried with backoff, honouring `Retry-After`.
+
+## Deploying
+
+The free `build.nvidia.com` endpoint is a trial for prototyping: limited credits, about 40 requests per minute, no service guarantee, and models can be retired. For production, point `NVIDIA_BASE_URL` (and `NVIDIA_RERANK_URL`) at a paid NVIDIA endpoint or at a self-hosted NIM container serving the same models, set `NVIDIA_REQUESTS_PER_MINUTE=0` if it has no cap, and set `COOKIE_SECURE=true` behind HTTPS. No code changes are needed.
+
+Known limits to plan for when you scale beyond one server:
+- Processing runs in the web process. A restart marks in-flight documents "failed" (they can be retried). Use a job queue (RQ or Celery) when you run several instances.
+- The rate limiter is per process. With N workers set `NVIDIA_REQUESTS_PER_MINUTE` to the cap divided by N.
+- SQLite and local disk suit one server. Use Postgres (with pgvector for search) and object storage for several.
+- Schema upgrades are a small add-column helper; move to Alembic before bigger changes.
 
