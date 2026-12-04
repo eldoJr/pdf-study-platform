@@ -9,6 +9,7 @@ os.environ["COOKIE_SECURE"] = "false"
 _storage = tempfile.mkdtemp()
 os.environ["STORAGE_DIR"] = _storage
 os.environ["MAX_UPLOAD_MB"] = "1"
+os.environ["NVIDIA_REQUESTS_PER_MINUTE"] = "0"
 os.environ["NVIDIA_API_KEY"] = ""  # tests must never call the real API, even if backend/.env has a key
 
 import pytest  # noqa: E402

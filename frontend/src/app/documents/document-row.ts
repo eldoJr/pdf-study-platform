@@ -12,9 +12,10 @@ const STATUS_LABEL: Record<string, string> = {
   failed: 'Processing failed',
 };
 
+// Shown when the server sends no more specific reason.
 const STATUS_NOTE: Record<string, string> = {
   uploaded: 'Process this document to ask questions about it.',
-  no_text: 'This looks like a scanned document. PDFs with selectable text work best.',
+  no_text: 'No readable text was found. If this is a scan, read it again to try OCR.',
   failed: 'We could not process this document. Try again.',
 };
 
@@ -39,11 +40,18 @@ export class DocumentRow {
   }
 
   protected note(d: PdfDocument): string | null {
-    return STATUS_NOTE[d.status] ?? null;
+    if (d.status === 'processing') {
+      return d.progress_total ? `Reading scanned pages: ${d.progress_done ?? 0} of ${d.progress_total}` : null;
+    }
+    return d.status_detail ?? STATUS_NOTE[d.status] ?? null;
+  }
+
+  protected actionLabel(d: PdfDocument): string {
+    return d.status === 'failed' ? 'Try again' : d.status === 'no_text' ? 'Read again' : 'Process';
   }
 
   protected canProcess(d: PdfDocument): boolean {
-    return this.processable() && (d.status === 'uploaded' || d.status === 'failed');
+    return this.processable() && ['uploaded', 'failed', 'no_text'].includes(d.status);
   }
 
   protected meta(d: PdfDocument): string {

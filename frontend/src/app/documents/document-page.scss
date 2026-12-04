@@ -115,4 +115,6 @@
   font-size: 1.5rem;
 }
 
+progress { inline-size: min(100%, 16rem); block-size: 0.5rem; margin-block-start: 0.5rem; accent-color: var(--color-brand-600); }
+
 .action-error { display: flex; align-items: center; gap: 0.5rem; color: #9f1239 !important; font-weight: var(--font-weight-medium); }

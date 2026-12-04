@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     storage_dir: str = "../storage"
     max_upload_mb: int = 25
 
-    # One NVIDIA key serves embeddings, reranking and chat. Unset = AI features are off.
+    # One NVIDIA key serves embeddings, reranking, chat and OCR. Unset = AI features are off.
     nvidia_api_key: Optional[SecretStr] = None
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
     nvidia_rerank_url: str = (
@@ -29,6 +29,19 @@ class Settings(BaseSettings):
     # the limit, so a long think can leave no room for the answer. Off is faster and cheaper.
     chat_disable_thinking: bool = True
     chat_max_tokens: int = 2048
+
+    # Reading scanned pages (OCR) with a vision-language model. It uses the same endpoint and key
+    # as chat, so pointing NVIDIA_BASE_URL at a paid or self-hosted NIM moves everything at once.
+    ocr_enabled: bool = True
+    ocr_model: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    ocr_max_pages: int = 200  # scanned pages per document; protects cost and quota
+    ocr_concurrency: int = 3
+    ocr_image_max_side: int = 1800  # pixels; about 150 DPI for an A4 page
+    ocr_max_tokens: int = 4096
+
+    # Calls per minute this server process may make to NVIDIA. The free tier caps at 40, so stay
+    # under it. Set 0 on a paid or self-hosted endpoint that has no such cap.
+    nvidia_requests_per_minute: int = 35
 
     # Retrieval: embed-search the top `retrieve_k` chunks, rerank, keep `context_k` for the prompt.
     chunk_chars: int = 1200

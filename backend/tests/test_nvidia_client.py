@@ -15,6 +15,7 @@ def settings(key=KEY):
         _env_file=None,
         secret_key="s" * 40,
         nvidia_api_key=SecretStr(key) if key else None,
+        nvidia_requests_per_minute=0,  # never wait on the shared limiter in tests
     )
 
 
@@ -106,7 +107,7 @@ def test_retries_rate_limits_then_succeeds():
     assert len(attempts) == 3 and len(sleeps) == 2
 
 
-def test_gives_up_after_three_attempts_without_leaking_the_key():
+def test_gives_up_after_four_attempts_without_leaking_the_key():
     def handler(request):
         return httpx.Response(500, text=f"boom {KEY}")
 
@@ -114,7 +115,7 @@ def test_gives_up_after_three_attempts_without_leaking_the_key():
     with pytest.raises(NvidiaError) as err:
         c.chat([{"role": "user", "content": "hi"}])
     assert "500" in str(err.value) and KEY not in str(err.value)
-    assert len(sleeps) == 2
+    assert len(sleeps) == 3
 
 
 def test_client_errors_are_not_retried():

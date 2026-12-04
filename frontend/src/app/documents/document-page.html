@@ -49,15 +49,21 @@
               @switch (d.status) {
                 @case ('processing') {
                   <h2>Getting this document ready</h2>
-                  <p role="status">We are reading it so you can ask questions. This page updates by itself.</p>
+                  @if (d.progress_total) {
+                    <p role="status">Reading scanned pages: {{ d.progress_done ?? 0 }} of {{ d.progress_total }}</p>
+                    <progress [value]="d.progress_done ?? 0" [max]="d.progress_total" aria-label="Scanned pages read"></progress>
+                  } @else {
+                    <p role="status">We are reading it so you can ask questions. This page updates by itself.</p>
+                  }
                 }
                 @case ('no_text') {
                   <h2>No text to chat with</h2>
-                  <p>This looks like a scanned document. PDFs with selectable text work best.</p>
+                  <p>{{ d.status_detail ?? 'No readable text was found. If this is a scan, read it again to try OCR.' }}</p>
+                  <button type="button" class="btn btn--primary" (click)="process()">Read again</button>
                 }
                 @case ('failed') {
                   <h2>Processing failed</h2>
-                  <p>We could not read this document. You can try again.</p>
+                  <p>{{ d.status_detail ?? 'We could not read this document. You can try again.' }}</p>
                   <button type="button" class="btn btn--primary" (click)="process()">Try again</button>
                 }
                 @default {

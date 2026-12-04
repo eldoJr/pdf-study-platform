@@ -18,8 +18,13 @@ class Document(Base):
     stored_path: Mapped[str] = mapped_column(String(300), unique=True)
     size_bytes: Mapped[int] = mapped_column(Integer)
     page_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
-    # Will move through processing states once text extraction and indexing exist.
+    # uploaded, processing, ready, no_text or failed. See services/embedding_service.py.
     status: Mapped[str] = mapped_column(String(20), default="uploaded")
+    # A short, user-safe reason shown with "failed" and "no_text".
+    status_detail: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    # While processing scanned pages: how many of them have been read so far.
+    progress_done: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    progress_total: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )

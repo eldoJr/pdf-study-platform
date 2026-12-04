@@ -8,14 +8,14 @@
       <span class="badge" [attr.data-status]="doc().status">{{ label(doc()) }}</span>
     </p>
     @if (note(doc()); as text) {
-      <p class="note">{{ text }}</p>
+      <p class="note" [attr.role]="doc().status === 'processing' ? 'status' : null">{{ text }}</p>
     }
   </div>
 
   <div class="actions">
     @if (canProcess(doc())) {
       <button type="button" class="btn btn--primary btn--sm" (click)="process.emit(doc())">
-        {{ doc().status === 'failed' ? 'Try again' : 'Process' }}
+        {{ actionLabel(doc()) }}
         <span class="visually-hidden">{{ doc().title }}</span>
       </button>
     }

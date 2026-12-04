@@ -1,7 +1,12 @@
-"""Test doubles: a local stand-in for the NVIDIA API and a tiny text-PDF builder."""
+"""Test doubles: a local stand-in for the NVIDIA API and builders for small test PDFs."""
+import io
 import re
+import threading
 import zlib
-from typing import List
+from typing import Dict, List, Optional, Tuple
+
+from PIL import Image, ImageDraw
+from pypdf import PdfReader, PdfWriter
 
 from app.services.nvidia_client import NvidiaError
 
@@ -13,16 +18,22 @@ def _words(text: str) -> List[str]:
 
 
 class FakeNvidia:
-    """Deterministic bag-of-words embeddings, word-overlap reranking, scripted chat replies."""
+    """Deterministic bag-of-words embeddings, word-overlap reranking, scripted chat and OCR."""
 
     def __init__(self) -> None:
         self.fail_embed = False
         self.fail_rerank = False
         self.fail_chat = False
+        self.fail_ocr = False
         self.chat_reply = "Mitochondria produce most of the cell's ATP [p. 2]."
         self.embed_calls: List[tuple] = []
         self.chat_messages: List[List[dict]] = []
+        self.ocr_calls = 0
+        # background colour of a scanned test page -> the text "printed" on it
+        self.ocr_texts: Dict[Tuple[int, int, int], str] = {}
+        self.on_ocr = None  # optional hook, called at the start of every OCR call
         self.closed = 0
+        self._lock = threading.Lock()
 
     def embed(self, texts, input_type):
         if self.fail_embed:
@@ -43,11 +54,22 @@ class FakeNvidia:
         scored = [(i, float(len(q & set(_words(p))))) for i, p in enumerate(passages)]
         return sorted(scored, key=lambda pair: pair[1], reverse=True)
 
-    def chat(self, messages, max_tokens=1024, temperature=0.2):
+    def chat(self, messages, max_tokens=None, temperature=0.2):
         if self.fail_chat:
             raise NvidiaError("NVIDIA API returned HTTP 500.")
         self.chat_messages.append(messages)
         return self.chat_reply
+
+    def ocr(self, image_jpeg):
+        with self._lock:
+            self.ocr_calls += 1
+        if self.on_ocr:
+            self.on_ocr()
+        if self.fail_ocr:
+            raise NvidiaError("NVIDIA API returned HTTP 429.")
+        r, g, b = Image.open(io.BytesIO(image_jpeg)).convert("RGB").getpixel((3, 3))
+        nearest = min(self.ocr_texts, key=lambda c: (c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2)
+        return self.ocr_texts[nearest]
 
     def close(self):
         self.closed += 1
@@ -84,6 +106,34 @@ def make_text_pdf(pages: List[str]) -> bytes:
     out += b"".join(f"{o:010d} 00000 n \n".encode() for o in offsets)
     out += f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
     return out
+
+
+def make_scanned_pdf(backgrounds: List[Optional[Tuple[int, int, int]]]) -> bytes:
+    """A PDF whose pages are pictures only (no text layer), like a phone scan.
+
+    Each page is a coloured sheet with a black block on it, so it is not "blank paper".
+    A background of None is plain white paper with nothing on it.
+    """
+    images = []
+    for colour in backgrounds:
+        image = Image.new("RGB", (300, 400), colour or (255, 255, 255))
+        if colour is not None:
+            ImageDraw.Draw(image).rectangle((60, 100, 240, 300), fill=(20, 20, 20))
+        images.append(image)
+    buffer = io.BytesIO()
+    images[0].save(buffer, "PDF", save_all=True, append_images=images[1:], resolution=72.0)
+    return buffer.getvalue()
+
+
+def merge_pdfs(*pdfs: bytes) -> bytes:
+    """Concatenate PDFs, e.g. a text page followed by scanned pages."""
+    writer = PdfWriter()
+    for data in pdfs:
+        for page in PdfReader(io.BytesIO(data)).pages:
+            writer.add_page(page)
+    buffer = io.BytesIO()
+    writer.write(buffer)
+    return buffer.getvalue()
 
 
 BIOLOGY_PAGES = [

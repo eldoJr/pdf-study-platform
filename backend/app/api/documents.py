@@ -32,6 +32,9 @@ class DocumentOut(BaseModel):
     size_bytes: int
     page_count: Optional[int] = None
     status: str
+    status_detail: Optional[str] = None
+    progress_done: Optional[int] = None
+    progress_total: Optional[int] = None
     created_at: datetime
 
     @field_validator("created_at")
@@ -107,6 +110,9 @@ def _start_processing(db: Session, doc: Document, background: BackgroundTasks) -
     if not nvidia_client.is_configured():
         return
     doc.status = PROCESSING
+    doc.status_detail = None
+    doc.progress_done = None
+    doc.progress_total = None
     db.commit()
     background.add_task(process_document, doc.id)
 

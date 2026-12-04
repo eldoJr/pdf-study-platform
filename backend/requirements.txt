@@ -9,3 +9,5 @@ PyJWT==2.15.1
 pypdf==6.21.4
 numpy==2.0.2
 httpx==0.28.1
+pypdfium2==5.15.2
+pillow==11.3.0

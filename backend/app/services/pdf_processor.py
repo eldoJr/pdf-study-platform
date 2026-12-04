@@ -1,7 +1,8 @@
-"""PDF validation. Text extraction and chunking will be added here later."""
+"""PDF validation, text extraction and page rendering."""
+import io
 from dataclasses import dataclass
 from io import BytesIO
-from typing import List, Optional
+from typing import Iterator, List, Optional, Tuple
 
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
@@ -43,3 +44,38 @@ def extract_pages(data: bytes) -> List[str]:
         except (PyPdfError, ValueError, KeyError, RecursionError):
             pages.append("")  # one bad page should not sink the whole document
     return pages
+
+
+# ---- rendering pages to images, for OCR ----
+
+# A page whose pixels barely vary is blank paper: not worth an API call.
+_BLANK_STDDEV = 3.0
+
+
+def render_pages(data: bytes, indexes: List[int], max_side: int = 1800, quality: int = 85) -> Iterator[Tuple[int, Optional[bytes]]]:
+    """Yields (page index, JPEG bytes) for each requested page, or (index, None) for blank pages.
+
+    Pages are rendered with pdfium, which handles every image format a scanner can produce.
+    pdfium is not thread-safe, so call this from a single thread.
+    """
+    import pypdfium2 as pdfium
+    from PIL import ImageStat
+
+    pdf = pdfium.PdfDocument(data)
+    try:
+        for index in indexes:
+            page = pdf[index]
+            try:
+                width, height = page.get_size()
+                scale = min(max_side / max(width, height), 3.0)
+                image = page.render(scale=scale).to_pil().convert("RGB")
+            finally:
+                page.close()
+            if max(ImageStat.Stat(image.convert("L")).stddev) < _BLANK_STDDEV:
+                yield index, None
+                continue
+            buffer = io.BytesIO()
+            image.save(buffer, "JPEG", quality=quality)
+            yield index, buffer.getvalue()
+    finally:
+        pdf.close()

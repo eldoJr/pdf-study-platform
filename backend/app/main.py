@@ -6,7 +6,8 @@ from app import models  # noqa: F401  (registers tables on Base.metadata)
 from app.api import auth, chat, documents
 from sqlalchemy import update
 
-from app.core.database import Base, SessionLocal, engine
+from app.core.database import SessionLocal, engine
+from app.core.schema import ensure_schema
 from app.models.document import Document
 from app.services.embedding_service import FAILED, PROCESSING
 
@@ -14,7 +15,7 @@ from app.services.embedding_service import FAILED, PROCESSING
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     # Fine for now; switch to Alembic migrations before the schema starts changing.
-    Base.metadata.create_all(engine)
+    ensure_schema(engine)
     # Background tasks do not survive a restart, so anything still "processing" is stuck: let users retry it.
     with SessionLocal() as db:
         db.execute(update(Document).where(Document.status == PROCESSING).values(status=FAILED))

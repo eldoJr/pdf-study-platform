@@ -9,6 +9,11 @@ export interface PdfDocument {
   size_bytes: number;
   page_count: number | null;
   status: string;
+  /** A short reason shown with failed and no_text documents. */
+  status_detail: string | null;
+  /** While scanned pages are being read: how many are done out of how many. */
+  progress_done: number | null;
+  progress_total: number | null;
   created_at: string;
 }
 

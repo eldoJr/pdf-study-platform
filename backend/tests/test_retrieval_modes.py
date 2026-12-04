@@ -125,7 +125,7 @@ KEY = "nvapi-test-key-that-must-never-leak"
 
 
 def chat_client(handler, **overrides):
-    s = Settings(_env_file=None, secret_key="s" * 40, nvidia_api_key=SecretStr(KEY), **overrides)
+    s = Settings(_env_file=None, secret_key="s" * 40, nvidia_api_key=SecretStr(KEY), nvidia_requests_per_minute=0, **overrides)
     return NvidiaClient(s, transport=httpx.MockTransport(handler), sleep=lambda _: None)
 
 
