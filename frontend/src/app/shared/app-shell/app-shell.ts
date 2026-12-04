@@ -1,5 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { DocumentsService } from '../../documents/documents.service';
 import { BRAND_NAME } from '../brand';
@@ -28,6 +30,16 @@ export class AppShell {
       .map((part) => part[0].toUpperCase())
       .join(''),
   );
+
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+  /** The study page (PDF + chat) needs more room than the other pages. */
+  protected readonly wide = computed(() => /^\/documents\/\d+/.test(this.url()));
 
   protected readonly links = [
     { label: 'Dashboard', path: '/dashboard', icon: 'home' },

@@ -1,0 +1,78 @@
+@switch (loadState()) {
+  @case ('loading') {
+    <p class="note" role="status">Loading document…</p>
+  }
+  @case ('missing') {
+    <div class="note" role="alert">
+      <h1>Document not found</h1>
+      <p>It may have been deleted.</p>
+      <a class="btn btn--primary" routerLink="/documents">Back to documents</a>
+    </div>
+  }
+  @case ('error') {
+    <div class="note" role="alert">
+      <p>We could not load this document.</p>
+      <button type="button" class="btn btn--outline" (click)="retryLoad()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    @if (doc(); as d) {
+      <header class="head">
+        <a class="back" routerLink="/documents"><app-icon name="back" /> Documents</a>
+        <h1>{{ d.title }}</h1>
+        @if (meta()) {
+          <p class="meta">{{ meta() }}</p>
+        }
+      </header>
+
+      <!-- On small screens only one pane shows at a time -->
+      <div class="switch" role="group" aria-label="Show">
+        <button type="button" [attr.aria-pressed]="pane() === 'document'" (click)="pane.set('document')">
+          <app-icon name="file" /> Document
+        </button>
+        <button type="button" [attr.aria-pressed]="pane() === 'chat'" (click)="pane.set('chat')">
+          <app-icon name="message" /> Chat
+        </button>
+      </div>
+
+      <div class="workspace" [attr.data-pane]="pane()">
+        <section class="pane pane--doc" aria-label="Document">
+          <app-pdf-viewer [documentId]="d.id" />
+        </section>
+
+        <section class="pane pane--chat" aria-label="Chat">
+          @if (d.status === 'ready') {
+            <app-chat-panel [documentId]="d.id" [pageCount]="pages()" (cite)="goToPage($event)" />
+          } @else {
+            <div class="locked">
+              <span class="locked-icon"><app-icon name="message" /></span>
+              @switch (d.status) {
+                @case ('processing') {
+                  <h2>Getting this document ready</h2>
+                  <p role="status">We are reading it so you can ask questions. This page updates by itself.</p>
+                }
+                @case ('no_text') {
+                  <h2>No text to chat with</h2>
+                  <p>This looks like a scanned document. PDFs with selectable text work best.</p>
+                }
+                @case ('failed') {
+                  <h2>Processing failed</h2>
+                  <p>We could not read this document. You can try again.</p>
+                  <button type="button" class="btn btn--primary" (click)="process()">Try again</button>
+                }
+                @default {
+                  <h2>Not processed yet</h2>
+                  <p>Process this document to ask questions about it.</p>
+                  <button type="button" class="btn btn--primary" (click)="process()">Process document</button>
+                }
+              }
+              @if (actionError(); as message) {
+                <p class="action-error" role="alert"><app-icon name="alert" /> {{ message }}</p>
+              }
+            </div>
+          }
+        </section>
+      </div>
+    }
+  }
+}

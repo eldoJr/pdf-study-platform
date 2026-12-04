@@ -2,7 +2,7 @@
 
 Turn PDFs into a place to ask questions, review and practise.
 
-- `frontend/`: Angular app (landing page, sign-up, sign-in, dashboard, documents)
+- `frontend/`: Angular app (landing page, sign-up, sign-in, dashboard, documents, PDF viewer with chat)
 - `backend/`: Python + FastAPI (auth, documents, AI chat over your PDFs)
 - `storage/`: uploaded PDFs (`storage/uploads/<user id>/`, git-ignored)
 
@@ -70,4 +70,8 @@ Check your key and the real endpoints (embedding size, rerank order, chat):
 ```bash
 cd backend && .venv/bin/python -m scripts.nvidia_smoke
 ```
+
+## Study page
+
+`/documents/:id` shows the PDF (rendered with pdf.js, loaded only on this page) next to the chat. Page citations like `[p. 14]` in answers are links that scroll the viewer to that page. On small screens a Document/Chat switch shows one pane at a time. Citations to pages that do not exist in the document are left as plain text.
 

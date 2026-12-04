@@ -36,6 +36,11 @@ export const routes: Routes = [
         title: 'Documents | Lumina',
         loadComponent: () => import('./documents/documents').then((m) => m.Documents),
       },
+      {
+        path: 'documents/:id',
+        title: 'Study | Lumina',
+        loadComponent: () => import('./documents/document-page').then((m) => m.DocumentPage),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

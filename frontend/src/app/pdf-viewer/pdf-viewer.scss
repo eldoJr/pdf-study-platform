@@ -1,0 +1,136 @@
+app-pdf-viewer { display: block; min-block-size: 0; block-size: 100%; }
+
+.pv {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-block-size: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-2xl);
+  background: var(--color-slate-100);
+}
+
+.pv-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0.75rem;
+  border-block-end: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+}
+
+.pv-group { display: flex; align-items: center; gap: 0.25rem; }
+
+.pv-btn, .pv-fit {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 2.5rem;
+  min-block-size: 2.5rem;
+  padding-inline: 0.5rem;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 1.125rem;
+  cursor: pointer;
+
+  &:hover:not([disabled]) { background: var(--color-slate-100); }
+  &[disabled] { color: var(--color-slate-300); cursor: default; }
+}
+
+.pv-fit { min-inline-size: 3.75rem; font-size: var(--text-sm); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+
+.pv-page input {
+  inline-size: 2.75rem;
+  min-block-size: 2.25rem;
+  padding: 0 0.25rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  text-align: center;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.pv-total { padding-inline: 0.25rem 0.5rem; font-size: var(--text-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+
+.pv-scroll {
+  position: relative; // pages measure their offset against this box
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  padding: 0.75rem 1rem 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  overscroll-behavior: contain;
+
+  &:focus-visible { outline-offset: -3px; }
+}
+
+.pv-state {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  margin-block: 3rem;
+  color: var(--color-text-muted);
+}
+
+.pdf-page {
+  position: relative;
+  flex: none;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(2 44 34 / 0.12), 0 8px 24px -8px rgb(2 44 34 / 0.18);
+  transition: outline-color 0.3s ease;
+  outline: 3px solid transparent;
+  outline-offset: 2px;
+
+  canvas { display: block; }
+  &.flash { outline-color: var(--color-brand-500); }
+}
+
+// pdf.js text layer: invisible text on top of the canvas so it can be selected and read aloud.
+.pdf-page .textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  transform-origin: 0 0;
+  forced-color-adjust: none;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor, 1) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+
+  :is(span, br) {
+    position: absolute;
+    color: transparent;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0 0;
+    user-select: text;
+  }
+
+  > :not(.markedContent),
+  .markedContent span:not(.markedContent) {
+    z-index: 1;
+    --font-height: 0;
+    font-size: calc(var(--text-scale-factor) * var(--font-height));
+    --scale-x: 1;
+    --rotate: 0deg;
+    transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+  }
+
+  .markedContent { display: contents; }
+  ::selection { background: rgb(16 185 129 / 0.3); color: transparent; }
+}
+
+@media (forced-colors: active) {
+  .pdf-page.flash { outline-color: Highlight; }
+}

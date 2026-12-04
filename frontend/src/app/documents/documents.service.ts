@@ -44,6 +44,10 @@ export class DocumentsService {
     });
   }
 
+  get(id: number): Observable<PdfDocument> {
+    return this.http.get<PdfDocument>(`/api/documents/${id}`);
+  }
+
   /** Ask the server to (re)extract and embed a document, e.g. after a failure. */
   process(id: number): Observable<PdfDocument> {
     return this.http.post<PdfDocument>(`/api/documents/${id}/process`, {}).pipe(

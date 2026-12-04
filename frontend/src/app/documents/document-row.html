@@ -2,7 +2,7 @@
   <span class="icon"><app-icon name="file" /></span>
 
   <div class="text">
-    <p class="title">{{ doc().title }}</p>
+    <p class="title"><a [routerLink]="['/documents', doc().id]">{{ doc().title }}</a></p>
     <p class="meta">
       {{ meta(doc()) }}
       <span class="badge" [attr.data-status]="doc().status">{{ label(doc()) }}</span>
@@ -22,12 +22,10 @@
 
     <a
       class="btn btn--outline btn--sm"
-      [href]="'/api/documents/' + doc().id + '/file'"
-      target="_blank"
-      rel="noopener"
-      [attr.aria-label]="'Open ' + doc().title + ' in a new tab'"
+      [routerLink]="['/documents', doc().id]"
+      [attr.aria-label]="'Open ' + doc().title"
     >
-      Open <app-icon name="external" />
+      Open <app-icon name="arrow" />
     </a>
 
     @if (deletable()) {

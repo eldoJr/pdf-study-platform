@@ -1,0 +1,67 @@
+<div class="pv">
+  <div class="pv-toolbar" role="toolbar" aria-label="Document controls">
+    <div class="pv-group">
+      <button type="button" class="pv-btn" (click)="previous()" [disabled]="state() !== 'ready' || currentPage() <= 1" aria-label="Previous page">
+        <app-icon name="back" />
+      </button>
+      <label class="pv-page">
+        <span class="visually-hidden">Page number</span>
+        <input
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="currentPage()"
+          (change)="onPageInput($event)"
+          (keydown.enter)="onPageInput($event)"
+          [disabled]="state() !== 'ready'"
+        />
+      </label>
+      <span class="pv-total">of {{ pageCount() }}</span>
+      <button type="button" class="pv-btn" (click)="next()" [disabled]="state() !== 'ready' || currentPage() >= pageCount()" aria-label="Next page">
+        <app-icon name="arrow" />
+      </button>
+    </div>
+
+    <div class="pv-group">
+      <button type="button" class="pv-btn" (click)="zoomOut()" [disabled]="state() !== 'ready' || zoom() <= 0.5" aria-label="Zoom out">
+        <span aria-hidden="true">−</span>
+      </button>
+      <button type="button" class="pv-fit" (click)="fitWidth()" [disabled]="state() !== 'ready'" aria-label="Fit to width">
+        {{ zoomPercent() }}%
+      </button>
+      <button type="button" class="pv-btn" (click)="zoomIn()" [disabled]="state() !== 'ready' || zoom() >= 3" aria-label="Zoom in">
+        <span aria-hidden="true">+</span>
+      </button>
+    </div>
+  </div>
+
+  <div #scroller class="pv-scroll" tabindex="0" role="region" aria-label="Document pages">
+    @switch (state()) {
+      @case ('loading') {
+        <p class="pv-state" role="status">Loading document…</p>
+      }
+      @case ('error') {
+        <div class="pv-state" role="alert">
+          <p>We could not open this document.</p>
+          <button type="button" class="btn btn--outline" (click)="retry()">Try again</button>
+        </div>
+      }
+    }
+
+    @for (n of pageNumbers(); track n) {
+      <div
+        #pg
+        class="pdf-page"
+        [class.flash]="flash() === n"
+        [attr.data-page]="n"
+        [style.inline-size.px]="pageWidth()"
+        [style.block-size.px]="pageHeight()"
+        role="group"
+        [attr.aria-label]="'Page ' + n + ' of ' + pageCount()"
+      >
+        <canvas aria-hidden="true"></canvas>
+        <div class="textLayer"></div>
+      </div>
+    }
+  </div>
+</div>

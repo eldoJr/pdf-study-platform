@@ -157,6 +157,8 @@
   inline-size: min(100% - 2 * var(--gutter-x), 68rem);
   margin-inline: auto;
   padding-block: clamp(1.25rem, 3vw, 2.5rem) 4rem;
+
+  &.wide { inline-size: min(100% - 2 * var(--gutter-x), 112rem); }
 }
 
 @media (forced-colors: active) {

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { formatBytes, formatDate, pluralise } from '../shared/format';
 import { Icon } from '../shared/icon/icon';
 import { PdfDocument } from './documents.service';
@@ -20,7 +21,7 @@ const STATUS_NOTE: Record<string, string> = {
 @Component({
   selector: 'app-document-row',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Icon],
+  imports: [Icon, RouterLink],
   templateUrl: './document-row.html',
   styleUrl: './document-row.scss',
 })

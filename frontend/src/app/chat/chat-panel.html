@@ -1,0 +1,74 @@
+<div class="chat">
+  <div class="log" #log tabindex="0" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation">
+    @if (!messages().length) {
+      <div class="welcome">
+        <span class="welcome-icon"><app-icon name="sparkles" /></span>
+        <h2>Ask about this document</h2>
+        <p>Answers come from your PDF and point to the pages they used.</p>
+        <ul class="suggestions">
+          @for (s of suggestions; track s) {
+            <li><button type="button" (click)="send(s)">{{ s }}</button></li>
+          }
+        </ul>
+      </div>
+    }
+
+    @for (m of messages(); track m.id) {
+      <article class="msg" [class.user]="m.role === 'user'" [attr.aria-label]="m.role === 'user' ? 'You' : 'Lumina'">
+        <p class="bubble">
+          @for (seg of m.segments; track $index) {
+            @if (seg.kind === 'cite') {
+              <span class="cites">
+                @for (page of seg.pages; track page) {
+                  <button type="button" class="cite" [attr.aria-label]="'Go to page ' + page" (click)="goTo(page)">p. {{ page }}</button>
+                }
+              </span>
+            } @else {
+              <span>{{ seg.text }}</span>
+            }
+          }
+        </p>
+
+        @if (m.role === 'assistant' && m.sources.length) {
+          <p class="sources">
+            Sources:
+            @for (page of m.sources; track page) {
+              <button type="button" class="source" [attr.aria-label]="'Go to page ' + page" (click)="goTo(page)">p. {{ page }}</button>
+            }
+          </p>
+        }
+      </article>
+    }
+
+    @if (pending()) {
+      <p class="thinking" role="status">Thinking…</p>
+    }
+
+    @if (error(); as message) {
+      <div class="error" role="alert">
+        <app-icon name="alert" />
+        <span>{{ message }}</span>
+        <button type="button" class="retry" (click)="retry()">Try again</button>
+      </div>
+    }
+  </div>
+
+  <form class="composer" (submit)="$event.preventDefault(); send()">
+    <label class="visually-hidden" for="chat-box">Ask a question about this document</label>
+    <textarea
+      #box
+      id="chat-box"
+      name="message"
+      rows="1"
+      maxlength="2000"
+      placeholder="Ask a question…"
+      enterkeyhint="send"
+      autocomplete="off"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+    ></textarea>
+    <button type="submit" class="send" [disabled]="pending()" aria-label="Send question">
+      <app-icon name="arrow" />
+    </button>
+  </form>
+</div>
