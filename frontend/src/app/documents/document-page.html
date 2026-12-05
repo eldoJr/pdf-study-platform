@@ -58,10 +58,10 @@
               <span class="tool-text"><span class="tool-label">{{ t.label }}</span><span class="tool-hint">{{ t.hint }}</span></span>
             </button>
           } @else {
-            <a class="tool" [class.tool--off]="d.status !== 'ready'" [attr.aria-disabled]="d.status !== 'ready' ? 'true' : null" [routerLink]="d.status === 'ready' ? '/mock-exams' : null" [queryParams]="{ doc: d.id }">
+            <button type="button" class="tool" [disabled]="d.status !== 'ready'" (click)="practice()">
               <span class="tool-icon tool-icon--{{ t.tone }}"><app-icon [name]="t.icon" /></span>
               <span class="tool-text"><span class="tool-label">{{ t.label }}</span><span class="tool-hint">{{ t.hint }}</span></span>
-            </a>
+            </button>
           }
         }
       </div>
@@ -70,7 +70,7 @@
         <div class="banner" [attr.data-status]="d.status" role="status">
           @switch (d.status) {
             @case ('processing') {
-              <span class="spin" aria-hidden="true"></span>
+              <app-ai-orb state="thinking" size="sm" [decorative]="true" />
               <div class="banner-text">
                 <p><strong>Getting this document ready</strong></p>
                 <p>{{ d.progress_total ? 'Reading scanned pages: ' + (d.progress_done ?? 0) + ' of ' + d.progress_total : 'Chat and study tools unlock when it is done. This page updates by itself.' }}</p>

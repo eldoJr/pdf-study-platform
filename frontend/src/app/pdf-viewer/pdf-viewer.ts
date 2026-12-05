@@ -18,6 +18,7 @@ import { Icon } from '../shared/icon/icon';
 
 // Types only: the library itself is loaded on demand so it stays out of the main bundle.
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
+import { AiOrb } from '../shared/ai-orb/ai-orb';
 
 const PAGE_PADDING = 32; // horizontal breathing room around a page at "fit width"
 const MIN_ZOOM = 0.5;
@@ -36,7 +37,7 @@ type PdfJs = typeof import('pdfjs-dist');
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Canvas and text-layer nodes are created imperatively, so their styles must not be scoped.
   encapsulation: ViewEncapsulation.None,
-  imports: [Icon],
+  imports: [AiOrb, Icon],
   templateUrl: './pdf-viewer.html',
   styleUrl: './pdf-viewer.scss',
 })

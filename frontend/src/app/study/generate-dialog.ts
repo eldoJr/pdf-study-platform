@@ -8,6 +8,7 @@ import { DocumentsService } from '../documents/documents.service';
 import { Icon, IconName } from '../shared/icon/icon';
 import { PageRange, StudyKind } from './models';
 import { StudyService } from './study.service';
+import { AiOrb } from '../shared/ai-orb/ai-orb';
 
 interface KindConfig {
   icon: IconName;
@@ -31,7 +32,7 @@ const COUNTS: Record<'flashcards' | 'quiz', number[]> = { flashcards: [10, 15, 2
  */
 @Component({
   selector: 'app-generate-dialog',
-  imports: [ReactiveFormsModule, RouterLink, Icon],
+  imports: [AiOrb, ReactiveFormsModule, RouterLink, Icon],
   templateUrl: './generate-dialog.html',
   styleUrl: './generate-dialog.scss',
 })

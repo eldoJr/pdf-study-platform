@@ -5,6 +5,7 @@ import { map } from 'rxjs';
 import { Icon } from '../shared/icon/icon';
 import { Flashcard, FlashcardSetDetail } from '../study/models';
 import { StudyService } from '../study/study.service';
+import { AiOrb } from '../shared/ai-orb/ai-orb';
 
 interface Tile {
   key: string;
@@ -27,7 +28,7 @@ function shuffled<T>(list: T[]): T[] {
 /** Match: pair every term with its definition against the clock. Plays on one flashcard set. */
 @Component({
   selector: 'app-match',
-  imports: [RouterLink, Icon],
+  imports: [AiOrb, RouterLink, Icon],
   templateUrl: './match.html',
   styleUrl: './match.scss',
 })
@@ -76,7 +77,7 @@ export class Match {
         }
         this.study.matchBest(set.id).subscribe({
           next: ({ best_ms }) => this.best.set(best_ms),
-          error: () => this.best.set(this.readBest(set.id)),
+          error: () => this.best.set(null),
         });
         this.deal();
         this.state.set('ready');
@@ -167,13 +168,4 @@ export class Match {
     this.announcement.set(`Done in ${this.seconds(total)} seconds with ${this.misses()} misses.`);
   }
 
-  private readBest(id: number): number | null {
-    try {
-      const raw = localStorage.getItem(`match-best-${id}`);
-      const value = raw === null ? NaN : Number(raw);
-      return Number.isFinite(value) ? value : null;
-    } catch {
-      return null;
-    }
-  }
 }

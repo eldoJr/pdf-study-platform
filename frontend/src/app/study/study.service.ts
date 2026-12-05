@@ -1,3 +1,4 @@
+import type { PracticeTestIn, PracticeTestRecord } from '../mock-exams/history';
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -64,21 +65,19 @@ export class StudyService {
   }
 
   // ---- practice tests ----
-  savePracticeTest(record: {
-    source: string; ids: number[]; title: string; titles: string[];
-    settings: { questions: number; minutes: number; formats: string[] };
-    questions: number; score: number; percent: number; seconds: number; taken_at: string;
-  }): Observable<void> {
-    return this.http.post<void>('/api/practice-tests', record);
+  savePracticeTest(record: PracticeTestIn): Observable<PracticeTestRecord> {
+    return this.http.post<PracticeTestRecord>('/api/practice-tests', record);
   }
-  practiceTests(limit = 30): Observable<Array<{
-    id: number; source: string; ids: number[]; title: string; titles: string[];
-    settings: { questions: number; minutes: number; formats: string[] };
-    questions: number; score: number; percent: number; seconds: number; taken_at: string;
-  }>> {
-    return this.http.get<any[]>('/api/practice-tests', { params: { limit } });
+  practiceTests(limit = 30): Observable<PracticeTestRecord[]> {
+    return this.http.get<PracticeTestRecord[]>('/api/practice-tests', { params: { limit } });
   }
-
+  /** Correct the score of a saved test, for example after a written answer is marked right. */
+  updatePracticeTestScore(id: number, score: number): Observable<PracticeTestRecord> {
+    return this.http.patch<PracticeTestRecord>(`/api/practice-tests/${id}`, { score });
+  }
+  deletePracticeTest(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/practice-tests/${id}`);
+  }
   // ---- quizzes ----
   quizzes(): Observable<Quiz[]> {
     return this.http.get<Quiz[]>('/api/quizzes');

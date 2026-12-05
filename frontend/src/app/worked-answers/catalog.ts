@@ -1,39 +1,8 @@
-/**
- * Textbook catalog for Worked answers. Static until the server has a solutions library.
- * Only books with worked solutions in solutions.ts belong here; subjects without books show an empty state.
- */
-export interface Book {
-  title: string;
-  edition: string;
-  isbn: string | null;
-  /** Other ISBNs for the same edition (shown as "(3 more)"). */
-  moreIsbns: number;
-  authors: string;
-  solutions: number | null;
-}
-
+/** Subject tabs and the "Explore" areas for Worked answers. Books come from the server. */
 export const SUBJECTS = ['Chemistry', 'Calculus', 'Engineering', 'Linear Algebra', 'Physics', 'Biology', 'Languages', 'Business'] as const;
 export type Subject = (typeof SUBJECTS)[number];
 
-const b = (title: string, edition: string, authors: string, isbn: string | null = null, solutions: number | null = null, moreIsbns = 0): Book => ({
-  title,
-  edition,
-  isbn,
-  moreIsbns,
-  authors,
-  solutions,
-});
 
-export const CATALOG: Record<Subject, Book[]> = {
-  Chemistry: [],
-  Calculus: [],
-  Engineering: [],
-  'Linear Algebra': [],
-  Physics: [],
-  Biology: [],
-  Languages: [],
-  Business: [],
-};
 
 export interface Area {
   name: string;
@@ -50,19 +19,4 @@ export const AREAS: Area[] = [
   { name: 'Other', icon: 'briefcase', topics: ['Business', 'Computer science', 'Medicine', 'Law'] },
 ];
 
-export function bookSlug(book: Book): string {
-  return `${book.title} ${book.edition}`
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-}
 
-export function findBook(slug: string): { book: Book; subject: Subject } | null {
-  for (const subject of SUBJECTS) {
-    const book = CATALOG[subject].find((b) => bookSlug(b) === slug);
-    if (book) return { book, subject };
-  }
-  return null;
-}

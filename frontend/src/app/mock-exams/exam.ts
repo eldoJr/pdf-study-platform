@@ -8,7 +8,8 @@ import { Attempt } from '../study/models';
 import { StudyService } from '../study/study.service';
 import { Bank, bankFromQuizzes, bankFromSets, buildTest, gradeWritten, Source, TestQuestion, TestResult } from './bank';
 import { CustomizeDialog } from './customize-dialog';
-import { ExamSettings, examTitle, saveExamRecord, settingsFromParams } from './history';
+import { ExamSettings, examTitle, settingsFromParams } from './history';
+import { AiOrb } from '../shared/ai-orb/ai-orb';
 
 type Phase = 'test' | 'results';
 type ReviewFilter = 'all' | 'missed';
@@ -22,7 +23,7 @@ export const WRITTEN_MAX = 200;
  */
 @Component({
   selector: 'app-exam',
-  imports: [RouterLink, Icon, CustomizeDialog],
+  imports: [AiOrb, RouterLink, Icon, CustomizeDialog],
   templateUrl: './exam.html',
   styleUrl: './exam.scss',
 })
@@ -71,7 +72,11 @@ export class Exam {
   // ---- results ----
   protected readonly results = signal<TestResult[]>([]);
   protected readonly reviewFilter = signal<ReviewFilter>('all');
-  private recordAt = '';
+  /** The saved record on the server, once the result has been stored. */
+  private recordId: number | null = null;
+  /** A score correction made while the first save was still running. */
+  private resave = false;
+  protected readonly saveState = signal<'idle' | 'saving' | 'saved' | 'failed'>('idle');
   protected readonly score = computed(() => this.results().filter((r) => r.isCorrect).length);
   protected readonly percent = computed(() => (this.results().length ? Math.round((100 * this.score()) / this.results().length) : 0));
   protected readonly grade = computed(() => {
@@ -281,7 +286,8 @@ export class Exam {
         this.closeSubmit();
         this.results.set(results);
         this.phase.set('results');
-        this.recordAt = new Date().toISOString();
+        this.recordId = null;
+        this.resave = false;
         this.save();
         window.scrollTo({ top: 0 });
       },
@@ -371,27 +377,46 @@ export class Exam {
   /** Written answers are checked leniently; the student can correct the check after review. */
   protected override(r: TestResult): void {
     this.results.update((list) => list.map((x) => (x.key === r.key ? { ...x, isCorrect: !x.isCorrect, overridden: !x.overridden } : x)));
-    this.save(true);
+    this.save();
   }
 
-  private save(isOverride = false): void {
+  /** Store the result: the first time as a new record, later (after an override) as a corrected score. */
+  protected save(): void {
     const bank = this.bank();
-    if (!bank) return;
-    const record = {
-      source: bank.source,
-      ids: bank.ids,
-      title: this.title(),
-      titles: bank.titles,
-      settings: this.settings(),
-      questions: this.results().length,
-      score: this.score(),
-      percent: this.percent(),
-      seconds: this.secondsUsed(),
-      at: this.recordAt,
-    };
-    saveExamRecord(record);
-    if (!isOverride) {
-      this.study.savePracticeTest({ ...record, taken_at: record.at }).subscribe();
+    if (!bank || !this.results().length) return;
+    // The first save is still on its way: send the corrected score once it has an id.
+    if (this.recordId === null && this.saveState() === 'saving') {
+      this.resave = true;
+      return;
     }
+    this.saveState.set('saving');
+    const done = { next: () => this.saveState.set('saved'), error: () => this.saveState.set('failed') };
+    if (this.recordId !== null) {
+      this.study.updatePracticeTestScore(this.recordId, this.score()).subscribe(done);
+      return;
+    }
+    this.study
+      .savePracticeTest({
+        source: bank.source,
+        ids: bank.ids,
+        title: this.title(),
+        titles: bank.titles,
+        settings: this.settings(),
+        questions: this.results().length,
+        score: this.score(),
+        seconds: Math.min(this.secondsUsed(), 24 * 60 * 60),
+      })
+      .subscribe({
+        next: (saved) => {
+          this.recordId = saved.id;
+          this.saveState.set('saved');
+          if (this.resave) {
+            this.resave = false;
+            this.save();
+          }
+        },
+        error: () => this.saveState.set('failed'),
+      });
   }
+
 }

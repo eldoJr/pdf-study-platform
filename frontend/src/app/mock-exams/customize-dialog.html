@@ -2,16 +2,12 @@
   @switch (phase()) {
     @case ('generating') {
       <div class="gen" role="status">
-        <div class="gen-art" aria-hidden="true">
-          <span class="sheet sheet--1"></span>
-          <span class="sheet sheet--2"></span>
-          <span class="sheet sheet--3"><i></i><i></i><i></i></span>
-        </div>
+        <app-ai-orb class="gen-orb" state="streaming" size="lg" [decorative]="true" />
         <h1 id="cz-title">Generating your practice test</h1>
-        <p class="m-sub">Reading {{ pending().length === 1 ? 'your document' : pending().length + ' documents' }} and writing questions. This usually takes 10 to 30 seconds.</p>
+        <p class="m-sub">Usually 10 to 30 seconds</p>
         <ul class="gen-docs">
           @for (d of pending(); track d) {
-            <li><span class="spin" aria-hidden="true"></span> {{ d }}</li>
+            <li><app-ai-orb state="thinking" size="sm" [decorative]="true" /> {{ d }}</li>
           }
         </ul>
       </div>

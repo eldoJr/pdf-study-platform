@@ -1,6 +1,6 @@
 @switch (state()) {
   @case ('loading') {
-    <div class="note" role="status"><span class="spin" aria-hidden="true"></span> Loading your test…</div>
+    <div class="note" role="status"><app-ai-orb state="thinking" size="md" [decorative]="true" /> Loading your test…</div>
   }
   @case ('missing') {
     <div class="note" role="alert">
@@ -172,6 +172,11 @@
                 <button type="button" class="btn btn--primary btn--sm" (click)="retake()"><app-icon name="refresh" /> Retake test</button>
                 <button type="button" class="btn btn--outline btn--sm" (click)="openCustomize()">New settings</button>
               </div>
+              @switch (saveState()) {
+                @case ('saving') { <p class="saved" role="status">Saving to your history…</p> }
+                @case ('saved') { <p class="saved" role="status"><app-icon name="check" /> Saved to your history</p> }
+                @case ('failed') { <p class="saved saved--bad" role="alert"><app-icon name="alert" /> Not saved to your history. <button type="button" class="clear" (click)="save()">Try again</button></p> }
+              }
             </div>
           </section>
 

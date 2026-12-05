@@ -56,6 +56,10 @@ export class WorkedAnswersService {
     return this.http.get<BookDetail>(`/api/worked-answers/books/${slug}`);
   }
 
+  /** The signed-in user's votes in one book, by exercise id. */
+  myFeedback(slug: string): Observable<Record<string, boolean>> {
+    return this.http.get<Record<string, boolean>>(`/api/worked-answers/books/${slug}/feedback`);
+  }
   saveFeedback(slug: string, exerciseId: string, helpful: boolean): Observable<void> {
     return this.http.post<void>(`/api/worked-answers/books/${slug}/exercises/${exerciseId}/feedback`, { helpful });
   }

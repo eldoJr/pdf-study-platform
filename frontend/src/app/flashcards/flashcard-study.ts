@@ -6,6 +6,7 @@ import { map } from 'rxjs';
 import { Icon } from '../shared/icon/icon';
 import { Flashcard, FlashcardSetDetail, pageRangeLabel } from '../study/models';
 import { StudyService } from '../study/study.service';
+import { AiOrb } from '../shared/ai-orb/ai-orb';
 
 const SWIPE_DISTANCE = 110;
 const EXIT_MS = 240;
@@ -16,7 +17,7 @@ const EXIT_MS = 240;
  */
 @Component({
   selector: 'app-flashcard-study',
-  imports: [RouterLink, Icon],
+  imports: [AiOrb, RouterLink, Icon],
   templateUrl: './flashcard-study.html',
   styleUrl: './flashcard-study.scss',
 })

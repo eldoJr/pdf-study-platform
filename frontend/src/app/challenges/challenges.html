@@ -5,7 +5,7 @@
 
 @switch (state()) {
   @case ('loading') {
-    <p class="muted" role="status">Loading your flashcard sets…</p>
+    <p class="muted" role="status"><app-ai-orb state="thinking" size="sm" [decorative]="true" /> Loading your flashcard sets…</p>
   }
   @case ('error') {
     <div class="banner-error" role="alert">

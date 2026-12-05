@@ -11,11 +11,12 @@ import { FolderDialog } from './folder-dialog';
 import { FoldersService } from './folders.service';
 import { MoveDialog } from './move-dialog';
 import { Uploader } from './uploader';
+import { AiOrb } from '../shared/ai-orb/ai-orb';
 
 /** The Documents tab of the library: upload, filter by folder, move and delete. */
 @Component({
   selector: 'app-documents',
-  imports: [Uploader, DocumentRow, Icon, FolderDialog, MoveDialog],
+  imports: [AiOrb, Uploader, DocumentRow, Icon, FolderDialog, MoveDialog],
   templateUrl: './documents.html',
   styleUrl: './documents.scss',
 })

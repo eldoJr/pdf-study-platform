@@ -7,10 +7,11 @@ import { Icon } from '../shared/icon/icon';
 import { GenerateDialog } from '../study/generate-dialog';
 import { pageRangeLabel, Quiz } from '../study/models';
 import { StudyService } from '../study/study.service';
+import { AiOrb } from '../shared/ai-orb/ai-orb';
 
 @Component({
   selector: 'app-quizzes',
-  imports: [RouterLink, Icon, GenerateDialog, ConfirmDialog],
+  imports: [AiOrb, RouterLink, Icon, GenerateDialog, ConfirmDialog],
   templateUrl: './quizzes.html',
   styleUrl: './quizzes.scss',
 })

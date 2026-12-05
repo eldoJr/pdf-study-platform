@@ -32,9 +32,13 @@ class WorkedBook(Base):
 
 
 class WorkedFeedback(Base):
-    """Helpful / not-helpful vote on one exercise solution."""
-    __tablename__ = "worked_feedback"
-    __table_args__ = (UniqueConstraint("user_id", "exercise_id", name="uq_feedback_user_exercise"),)
+    """Helpful / not-helpful vote on one exercise solution.
+
+    Exercise ids such as "1.3-1" repeat across books, so a vote is keyed by user, book and exercise.
+    An earlier table, worked_feedback, keyed votes by exercise only and is no longer used.
+    """
+    __tablename__ = "worked_answer_votes"
+    __table_args__ = (UniqueConstraint("user_id", "book_slug", "exercise_id", name="uq_vote_user_book_exercise"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)

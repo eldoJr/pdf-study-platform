@@ -38,7 +38,7 @@
   <div #scroller class="pv-scroll" tabindex="0" role="region" aria-label="Document pages">
     @switch (state()) {
       @case ('loading') {
-        <p class="pv-state" role="status">Loading document…</p>
+        <p class="pv-state" role="status"><app-ai-orb state="thinking" size="md" [decorative]="true" /> Loading document…</p>
       }
       @case ('error') {
         <div class="pv-state" role="alert">

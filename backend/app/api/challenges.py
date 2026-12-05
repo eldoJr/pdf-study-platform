@@ -15,8 +15,9 @@ router = APIRouter(prefix="/api", tags=["challenges"])
 
 
 class MatchResultIn(BaseModel):
-    elapsed_ms: int = Field(ge=0)
-    misses: int = Field(ge=0)
+    # A round takes at least a moment and at most a day; misses are bounded so totals stay sane.
+    elapsed_ms: int = Field(ge=1, le=24 * 60 * 60 * 1000)
+    misses: int = Field(ge=0, le=10_000)
 
 
 class MatchResultOut(BaseModel):

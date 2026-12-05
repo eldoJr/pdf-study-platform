@@ -147,7 +147,7 @@
       <ul>
         @for (f of foldersApi.folders(); track f.id) {
           <li>
-            <a routerLink="/library" [queryParams]="{ tab: 'documents', folder: f.id }">
+            <a routerLink="/library" [queryParams]="{ tab: 'documents', folder: f.id }" [class.active]="isFolder(f.id)" [attr.aria-current]="isFolder(f.id) ? 'page' : null">
               <app-icon name="folder" />
               <span class="fname">{{ f.name }}</span>
             </a>

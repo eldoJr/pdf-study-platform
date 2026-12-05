@@ -11,7 +11,7 @@
   <div class="actions">
     @if (signedIn()) {
       <a class="btn btn--primary" routerLink="/dashboard">Go to your dashboard</a>
-      <a class="btn btn--outline" routerLink="/documents">Your documents</a>
+      <a class="btn btn--outline" routerLink="/library" [queryParams]="{ tab: 'documents' }">Your documents</a>
     } @else {
       <a class="btn btn--primary" routerLink="/">Go to the home page</a>
       <a class="btn btn--outline" routerLink="/login">Sign in</a>

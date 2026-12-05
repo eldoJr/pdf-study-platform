@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Icon } from '../shared/icon/icon';
 import { BookDetail, Exercise, Section, Chapter, WorkedAnswersService } from './worked-answers.service';
+import { AiOrb } from '../shared/ai-orb/ai-orb';
 
 interface ExerciseItem {
   exercise: Exercise;
@@ -24,7 +25,7 @@ function allExercises(book: BookDetail): ExerciseItem[] {
  */
 @Component({
   selector: 'app-exercise-page',
-  imports: [RouterLink, Icon],
+  imports: [AiOrb, RouterLink, Icon],
   templateUrl: './exercise-page.html',
   styleUrl: './exercise-page.scss',
 })
@@ -76,6 +77,7 @@ export class ExercisePage {
       this.shown.set(1);
       this.resultShown.set(false);
       this.helpful.set(null);
+      this.loadVote();
     });
   }
 
@@ -89,6 +91,19 @@ export class ExercisePage {
     this.shown.set(this.item()?.exercise.steps.length ?? 0);
     this.resultShown.set(true);
     this.announcement.set('All steps and the result are shown.');
+  }
+
+  /** The user's earlier vote on this exercise, if they gave one. Signed-out users simply have none. */
+  private loadVote(): void {
+    const slug = this.slug();
+    const id = this.exerciseId();
+    if (!slug || !id) return;
+    this.service.myFeedback(slug).subscribe({
+      next: (votes) => {
+        if (this.exerciseId() === id && id in votes) this.helpful.set(votes[id] ? 'yes' : 'no');
+      },
+      error: () => undefined,
+    });
   }
 
   protected rate(value: 'yes' | 'no'): void {

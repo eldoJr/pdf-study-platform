@@ -6,11 +6,12 @@ import { BRAND_NAME } from '../shared/brand';
 import { Icon } from '../shared/icon/icon';
 import { BookCover } from './book-cover';
 import { BookDetail, WorkedAnswersService } from './worked-answers.service';
+import { AiOrb } from '../shared/ai-orb/ai-orb';
 
 /** One textbook: what it covers, then its chapters, sections and worked exercises. */
 @Component({
   selector: 'app-book-page',
-  imports: [RouterLink, Icon, BookCover],
+  imports: [AiOrb, RouterLink, Icon, BookCover],
   templateUrl: './book-page.html',
   styleUrl: './book-page.scss',
 })

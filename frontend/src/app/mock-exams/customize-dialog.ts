@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { Icon } from '../shared/icon/icon';
 import { available, Bank, Format, maxQuestions } from './bank';
 import { examPath, ExamSettings, examTitle, settingsToParams } from './history';
+import { AiOrb } from '../shared/ai-orb/ai-orb';
 
 interface TypeRow {
   id: Format;
@@ -22,7 +23,7 @@ const TYPES: TypeRow[] = [
  */
 @Component({
   selector: 'app-customize-dialog',
-  imports: [Icon],
+  imports: [AiOrb, Icon],
   templateUrl: './customize-dialog.html',
   styleUrl: './customize-dialog.scss',
 })

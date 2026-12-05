@@ -52,7 +52,7 @@
 
 @if (uploading(); as u) {
   <div class="upload-bar" role="status">
-    <span class="spin" aria-hidden="true"></span>
+    <app-ai-orb state="thinking" size="sm" [decorative]="true" />
     <span class="u-name">Uploading {{ u.name }}</span>
     <progress [value]="u.percent" max="100" [attr.aria-label]="'Uploading ' + u.name"></progress>
     <span class="u-pct">{{ u.percent }}%</span>
@@ -97,7 +97,7 @@
                   <span class="r-text">
                     <span class="r-title">{{ d.title }}</span>
                     <span class="r-meta">
-                      @if (d.status === 'processing') { <span class="spin spin--sm" aria-hidden="true"></span> }
+                      @if (d.status === 'processing') { <app-ai-orb state="thinking" size="sm" [decorative]="true" /> }
                       {{ docMeta(d) }}
                     </span>
                   </span>
@@ -186,23 +186,36 @@
 <!-- ============ Recent tests ============ -->
 <section class="recent" aria-labelledby="recent-title">
   <h2 id="recent-title">Recent tests</h2>
-  @if (recent().length) {
-    <ul class="r-list">
-      @for (r of recent(); track r.at) {
-        <li>
-          <button type="button" class="r-row" (click)="reopen(r)">
-            <span class="score score--{{ level(r.percent) }}">{{ r.percent }}%</span>
-            <span class="r-text">
-              <span class="r-title">{{ r.title }}</span>
-              <span class="r-meta">{{ r.score }} / {{ r.questions }} correct · {{ minutes(r.seconds) }} · {{ date(r.at) }}</span>
-            </span>
-            <span class="go">Retake <app-icon name="arrow" /></span>
-          </button>
-        </li>
+  @switch (recentState()) {
+    @case ('loading') {
+      <ul class="r-list" aria-hidden="true">@for (n of [1, 2]; track n) { <li class="skeleton skeleton--row"></li> }</ul>
+    }
+    @case ('error') {
+      <div class="banner-error" role="alert"><app-icon name="alert" /> We could not load your recent tests. <button type="button" class="retry" (click)="loadRecent()">Try again</button></div>
+    }
+    @default {
+      @if (recent().length) {
+        <ul class="r-list">
+          @for (r of recent(); track r.id) {
+            <li class="r-item">
+              <button type="button" class="r-row" (click)="reopen(r)">
+                <span class="score score--{{ level(r.percent) }}">{{ r.percent }}%</span>
+                <span class="r-text">
+                  <span class="r-title">{{ r.title }}</span>
+                  <span class="r-meta">{{ r.score }} / {{ r.questions }} correct · {{ minutes(r.seconds) }} · {{ date(r.taken_at) }}</span>
+                </span>
+                <span class="go">Retake <app-icon name="arrow" /></span>
+              </button>
+              <button type="button" class="r-remove" [attr.aria-label]="'Remove ' + r.title + ' from recent tests'" title="Remove from history" (click)="removeRecent(r, $event)">
+                <app-icon name="close" />
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="r-empty">Tests you finish show up here, so you can retake them.</p>
       }
-    </ul>
-  } @else {
-    <p class="r-empty">Tests you finish show up here, so you can retake them.</p>
+    }
   }
 </section>
 

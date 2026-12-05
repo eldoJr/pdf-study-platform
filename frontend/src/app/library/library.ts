@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { Documents } from '../documents/documents';
 import { FoldersTab } from '../documents/folders-tab';
@@ -50,6 +50,22 @@ export class Library {
     { initialValue: 'documents' as TabId },
   );
   protected readonly tab = computed(() => TABS.find((t) => t.id === this.tabId()) ?? TABS[0]);
+
+  private readonly router = inject(Router);
+  private readonly createParam = toSignal(this.route.queryParamMap.pipe(map((p) => p.get('create') === '1')), { initialValue: false });
+
+  constructor() {
+    // "+ > Quiz" in the top bar links here with ?create=1: open the create dialog once the tab is shown.
+    effect(() => {
+      if (!this.createParam()) return;
+      const ready = this.tabId() === 'flashcards' ? this.flashcards() : this.tabId() === 'quizzes' ? this.quizzes() : this.tabId() === 'summaries' ? this.summaries() : null;
+      if (!ready) return;
+      untracked(() => {
+        this.create();
+        void this.router.navigate([], { relativeTo: this.route, queryParams: { create: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      });
+    });
+  }
 
   protected create(): void {
     switch (this.tabId()) {

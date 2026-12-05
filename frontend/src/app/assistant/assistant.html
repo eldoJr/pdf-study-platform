@@ -105,7 +105,7 @@
                 }
               }
               @case ('error') { <p class="pk-empty">We could not load your documents.</p> }
-              @default { <p class="pk-empty">Loading…</p> }
+              @default { <p class="pk-empty" role="status"><app-ai-orb state="thinking" size="sm" [decorative]="true" /> Loading…</p> }
             }
             <a class="pk-upload" routerLink="/library" [queryParams]="{ tab: 'documents' }" (click)="close()"><app-icon name="upload" /> Upload a PDF</a>
           </aside>

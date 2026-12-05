@@ -3,7 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Icon } from '../shared/icon/icon';
 import { BookCover } from './book-cover';
-import { AREAS, bookSlug, Subject, SUBJECTS } from './catalog';
+import { AREAS, Subject, SUBJECTS } from './catalog';
 import { BookCard, WorkedAnswersService } from './worked-answers.service';
 
 const PREVIEW = 6;
@@ -86,7 +86,7 @@ export class WorkedAnswers implements OnInit {
     this.browse().nativeElement.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   }
 
-  protected readonly slug = (book: BookCard) => bookSlug(book as any);
+  protected readonly slug = (book: BookCard) => book.slug;
 
   protected worked(book: BookCard): number {
     return book.solutions_count;

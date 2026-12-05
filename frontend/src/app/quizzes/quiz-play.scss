@@ -1,9 +1,6 @@
 :host { display: block; max-inline-size: 42rem; margin-inline: auto; }
 
 .note { display: grid; justify-items: center; gap: 0.75rem; margin-block: 4rem; text-align: center; color: var(--color-text-muted); h1 { font-size: var(--text-xl); color: var(--color-text); } }
-.spinner { inline-size: 1.5rem; block-size: 1.5rem; border: 2px solid var(--color-slate-200); border-block-start-color: var(--color-brand-600); border-radius: 50%; }
-@media (prefers-reduced-motion: no-preference) { .spinner { animation: spin 0.8s linear infinite; } }
-@keyframes spin { to { rotate: 360deg; } }
 
 .back {
   display: inline-flex;

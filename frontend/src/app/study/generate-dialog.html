@@ -84,7 +84,7 @@
       }
 
       @if (busy()) {
-        <p class="working" role="status"><span class="spinner" aria-hidden="true"></span> Reading your document and writing it up. This usually takes 5 to 15 seconds.</p>
+        <p class="working" role="status"><app-ai-orb state="thinking" size="sm" [decorative]="true" /> Reading your document and writing it up. This usually takes 5 to 15 seconds.</p>
       }
       @if (error(); as message) {
         <p class="m-error" role="alert"><app-icon name="alert" /> {{ message }}</p>

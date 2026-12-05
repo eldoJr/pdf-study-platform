@@ -8,6 +8,7 @@ import { BRAND_NAME } from '../shared/brand';
 import { Icon } from '../shared/icon/icon';
 import { AssistantService } from './assistant.service';
 import { Sparkle } from './sparkle';
+import { AiOrb } from '../shared/ai-orb/ai-orb';
 
 interface Message {
   id: number;
@@ -18,6 +19,8 @@ interface Message {
 }
 
 const MAX_HISTORY = 10;
+/** The server accepts history turns up to 4000 characters. */
+const MAX_TURN = 4000;
 const POS_KEY = 'lumina.assistant.position';
 const MARGIN = 8;
 /** Pixels a pointer must move before a press counts as a drag rather than a click. */
@@ -42,7 +45,7 @@ const SUGGESTIONS = ['Hype me up to study this', 'Explain a topic like I just wo
  */
 @Component({
   selector: 'app-assistant',
-  imports: [RouterLink, Icon, Sparkle],
+  imports: [AiOrb, RouterLink, Icon, Sparkle],
   templateUrl: './assistant.html',
   styleUrl: './assistant.scss',
 })
@@ -405,7 +408,7 @@ export class Assistant {
       this.picker.set(true);
       return;
     }
-    const history: ChatTurn[] = this.messages().slice(-MAX_HISTORY).map((m) => ({ role: m.role, content: m.text }));
+    const history: ChatTurn[] = this.messages().slice(-MAX_HISTORY).map((m) => ({ role: m.role, content: m.text.slice(0, MAX_TURN) }));
     this.lastQuestion = question;
     this.error.set(null);
     this.messages.update((list) => [...list, this.message('user', question, [], 0)]);

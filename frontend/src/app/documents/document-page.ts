@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { AssistantService } from '../assistant/assistant.service';
 import { Sparkle } from '../assistant/sparkle';
@@ -12,6 +12,7 @@ import { formatBytes, formatDate, pluralise } from '../shared/format';
 import { BRAND_NAME } from '../shared/brand';
 import { Icon, IconName } from '../shared/icon/icon';
 import { DocumentsService, PdfDocument } from './documents.service';
+import { AiOrb } from '../shared/ai-orb/ai-orb';
 
 
 interface Tool {
@@ -33,7 +34,7 @@ const TOOLS: Tool[] = [
 /** Study view: the PDF, study tools, and Ask Lumina for questions about it. */
 @Component({
   selector: 'app-document-page',
-  imports: [RouterLink, PdfViewer, Icon, GenerateDialog, Sparkle],
+  imports: [AiOrb, RouterLink, PdfViewer, Icon, GenerateDialog, Sparkle],
   templateUrl: './document-page.html',
   styleUrl: './document-page.scss',
 })
@@ -102,6 +103,13 @@ export class DocumentPage {
   protected create(kind: StudyKind): void {
     const doc = this.doc();
     if (doc) this.generate()?.open(kind, doc.id);
+  }
+
+  private readonly router = inject(Router);
+
+  protected practice(): void {
+    const doc = this.doc();
+    if (doc) void this.router.navigate(['/mock-exams'], { queryParams: { doc: doc.id } });
   }
 
   protected ask(): void {

@@ -3,11 +3,12 @@ import { RouterLink } from '@angular/router';
 import { Icon } from '../shared/icon/icon';
 import { FlashcardSet } from '../study/models';
 import { StudyService } from '../study/study.service';
+import { AiOrb } from '../shared/ai-orb/ai-orb';
 
 /** The hub of study games. Every game plays on one of your flashcard sets. */
 @Component({
   selector: 'app-challenges',
-  imports: [RouterLink, Icon],
+  imports: [AiOrb, RouterLink, Icon],
   templateUrl: './challenges.html',
   styleUrl: './challenges.scss',
 })

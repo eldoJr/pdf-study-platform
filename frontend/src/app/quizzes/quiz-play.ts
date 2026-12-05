@@ -7,6 +7,7 @@ import { formatDate } from '../shared/format';
 import { Icon } from '../shared/icon/icon';
 import { Attempt, pageRangeLabel, QuizDetail } from '../study/models';
 import { StudyService } from '../study/study.service';
+import { AiOrb } from '../shared/ai-orb/ai-orb';
 
 type Phase = 'intro' | 'taking' | 'results';
 
@@ -14,7 +15,7 @@ const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 
 @Component({
   selector: 'app-quiz-play',
-  imports: [RouterLink, Icon],
+  imports: [AiOrb, RouterLink, Icon],
   templateUrl: './quiz-play.html',
   styleUrl: './quiz-play.scss',
 })

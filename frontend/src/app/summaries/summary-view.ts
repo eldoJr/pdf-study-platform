@@ -8,10 +8,11 @@ import { formatDate } from '../shared/format';
 import { Icon } from '../shared/icon/icon';
 import { pageRangeLabel, Summary } from '../study/models';
 import { StudyService } from '../study/study.service';
+import { AiOrb } from '../shared/ai-orb/ai-orb';
 
 @Component({
   selector: 'app-summary-view',
-  imports: [RouterLink, Icon, ConfirmDialog],
+  imports: [AiOrb, RouterLink, Icon, ConfirmDialog],
   templateUrl: './summary-view.html',
   styleUrl: './summary-view.scss',
 })

@@ -9,8 +9,9 @@ import { FlashcardSet } from '../study/models';
 import { StudyService } from '../study/study.service';
 import { Bank, bankFromQuizzes, bankFromSets, Source } from './bank';
 import { CustomizeDialog } from './customize-dialog';
-import { ExamRecord, ExamSettings, loadExamHistory } from './history';
+import { ExamSettings, PracticeTestRecord } from './history';
 import { textToPdf } from './text-to-pdf';
+import { AiOrb } from '../shared/ai-orb/ai-orb';
 
 const MAX_PICK = 5;
 /** The most questions the server writes per document. The bank is generated at the maximum. */
@@ -21,7 +22,7 @@ const MAX_PASTE = 50_000;
 /** Practice tests: choose or add materials, generate a question bank, customize, take it. */
 @Component({
   selector: 'app-mock-exams',
-  imports: [RouterLink, Icon, CustomizeDialog],
+  imports: [AiOrb, RouterLink, Icon, CustomizeDialog],
   templateUrl: './mock-exams.html',
   styleUrl: './mock-exams.scss',
 })
@@ -41,7 +42,7 @@ export class MockExams implements OnInit {
   protected readonly date = formatDate;
   protected readonly tab = signal<Source>('docs');
   protected readonly query = signal('');
-  protected readonly recent = signal<ExamRecord[]>([]);
+  protected readonly recent = signal<PracticeTestRecord[]>([]);
 
   // ---- materials ----
   protected readonly sets = signal<FlashcardSet[]>([]);
@@ -80,27 +81,26 @@ export class MockExams implements OnInit {
     if (Number.isInteger(doc) && doc > 0) this.pickedDocs.set(new Set([doc]));
     this.docs.load();
     this.loadSets();
-    this.recent.set(loadExamHistory().slice(0, 5));
+    this.loadRecent();
+  }
+
+  protected readonly recentState = signal<'loading' | 'ready' | 'error'>('loading');
+
+  protected loadRecent(): void {
+    this.recentState.set('loading');
     this.study.practiceTests(5).subscribe({
       next: (records) => {
-        if (records.length) {
-          this.recent.set(
-            records.map((r) => ({
-              source: r.source as Source,
-              ids: r.ids,
-              title: r.title,
-              titles: r.titles,
-              settings: r.settings as ExamSettings,
-              questions: r.questions,
-              score: r.score,
-              percent: r.percent,
-              seconds: r.seconds,
-              at: r.taken_at,
-            })),
-          );
-        }
+        this.recent.set(records);
+        this.recentState.set('ready');
       },
+      error: () => this.recentState.set('error'),
     });
+  }
+
+  protected removeRecent(r: PracticeTestRecord, event: Event): void {
+    event.stopPropagation();
+    this.recent.update((list) => list.filter((x) => x.id !== r.id));
+    this.study.deletePracticeTest(r.id).subscribe({ error: () => this.loadRecent() });
   }
 
   protected loadSets(): void {
@@ -284,7 +284,7 @@ export class MockExams implements OnInit {
   }
 
   /** Reopen the customize step for a test taken before, with the settings used then. */
-  protected reopen(r: ExamRecord): void {
+  protected reopen(r: PracticeTestRecord): void {
     this.initial.set(r.settings);
     this.run(r.titles, () =>
       r.source === 'sets'

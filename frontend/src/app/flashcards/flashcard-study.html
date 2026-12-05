@@ -1,6 +1,6 @@
 @switch (state()) {
   @case ('loading') {
-    <div class="note" role="status"><span class="spinner" aria-hidden="true"></span> Loading flashcards…</div>
+    <div class="note" role="status"><app-ai-orb state="thinking" size="md" [decorative]="true" /> Loading flashcards…</div>
   }
   @case ('missing') {
     <div class="note" role="alert">

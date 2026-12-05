@@ -65,11 +65,11 @@ export class AppShell {
   /** Planned sections with no page yet. Shown as disabled so the sidebar already reads complete. */
   protected readonly soonLinks: { label: string; icon: IconName }[] = [
   ];
-  protected readonly createItems: { label: string; path: string; icon: IconName; query: { tab: string } }[] = [
+  protected readonly createItems: { label: string; path: string; icon: IconName; query: { tab: string; create?: string } }[] = [
     { label: 'Upload a PDF', path: '/library', icon: 'upload', query: { tab: 'documents' } },
-    { label: 'Flashcard set', path: '/library', icon: 'cards', query: { tab: 'flashcards' } },
-    { label: 'Quiz', path: '/library', icon: 'quiz', query: { tab: 'quizzes' } },
-    { label: 'Summary', path: '/library', icon: 'file', query: { tab: 'summaries' } },
+    { label: 'Flashcard set', path: '/library', icon: 'cards', query: { tab: 'flashcards', create: '1' } },
+    { label: 'Quiz', path: '/library', icon: 'quiz', query: { tab: 'quizzes', create: '1' } },
+    { label: 'Summary', path: '/library', icon: 'file', query: { tab: 'summaries', create: '1' } },
   ];
 
   constructor() {
@@ -87,9 +87,16 @@ export class AppShell {
   }
 
   /** True when the library is showing the given tab, so its sidebar link is the current page. */
+  /** True when the library is showing the given tab (and not a single folder), so its sidebar link is the current page. */
   protected isTab(tab: string): boolean {
     const url = this.router.parseUrl(this.url());
-    return url.root.children['primary']?.segments[0]?.path === 'library' && (url.queryParams['tab'] ?? 'documents') === tab;
+    return url.root.children['primary']?.segments[0]?.path === 'library' && (url.queryParams['tab'] ?? 'documents') === tab && !url.queryParams['folder'];
+  }
+
+  /** True when the library is filtered to this folder. */
+  protected isFolder(id: number): boolean {
+    const url = this.router.parseUrl(this.url());
+    return url.root.children['primary']?.segments[0]?.path === 'library' && url.queryParams['folder'] === String(id);
   }
 
   protected search(event: Event, input: HTMLInputElement): void {

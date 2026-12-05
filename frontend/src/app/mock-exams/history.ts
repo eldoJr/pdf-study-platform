@@ -1,9 +1,6 @@
 import { Format, Source } from './bank';
 
-/**
- * Practice test results, kept in this browser until the server stores tests itself.
- * Each entry remembers its question bank and settings, so the test can be taken again.
- */
+/** Settings a practice test was taken with, as sent to the server and in the test page address. */
 export interface ExamSettings {
   questions: number;
   /** Minutes, or 0 for no timer. */
@@ -11,7 +8,8 @@ export interface ExamSettings {
   formats: Format[];
 }
 
-export interface ExamRecord {
+/** What the page sends when a test is finished. The server works out the percentage and the time. */
+export interface PracticeTestIn {
   source: Source;
   ids: number[];
   title: string;
@@ -19,33 +17,19 @@ export interface ExamRecord {
   settings: ExamSettings;
   questions: number;
   score: number;
-  percent: number;
   seconds: number;
-  at: string;
 }
 
-const KEY = 'lumina.practice-tests.v2';
-const MAX = 30;
+/** A saved test, as the server returns it. */
+export interface PracticeTestRecord extends PracticeTestIn {
+  id: number;
+  percent: number;
+  taken_at: string;
+}
+
 const FORMATS: Format[] = ['mcq', 'tf', 'written'];
-
-export function loadExamHistory(): ExamRecord[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? '[]');
-    return Array.isArray(raw) ? (raw as ExamRecord[]).filter((r) => Array.isArray(r?.ids) && r.settings && r.source) : [];
-  } catch {
-    return [];
-  }
-}
-
-/** Adds a record, or replaces the one with the same timestamp (after a written answer is overridden). */
-export function saveExamRecord(record: ExamRecord): void {
-  try {
-    const rest = loadExamHistory().filter((r) => r.at !== record.at);
-    localStorage.setItem(KEY, JSON.stringify([record, ...rest].slice(0, MAX)));
-  } catch {
-    // Storage can be blocked. The result still shows on screen.
-  }
-}
+/** The server accepts titles up to 300 characters. */
+const MAX_TITLE = 300;
 
 export function examKey(ids: number[]): string {
   return ids.join(',');
@@ -54,7 +38,10 @@ export function examKey(ids: number[]): string {
 /** "Biology notes Practice Test", or "Biology notes + 2 more Practice Test". */
 export function examTitle(titles: string[]): string {
   if (!titles.length) return 'Practice Test';
-  return `${titles[0]}${titles.length > 1 ? ` + ${titles.length - 1} more` : ''} Practice Test`;
+  const suffix = `${titles.length > 1 ? ` + ${titles.length - 1} more` : ''} Practice Test`;
+  const room = MAX_TITLE - suffix.length;
+  const first = titles[0].length > room ? `${titles[0].slice(0, room - 1)}…` : titles[0];
+  return first + suffix;
 }
 
 export function examPath(source: Source, ids: number[]): string[] {

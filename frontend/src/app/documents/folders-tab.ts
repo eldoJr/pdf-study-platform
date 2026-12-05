@@ -6,12 +6,13 @@ import { pluralise } from '../shared/format';
 import { Icon } from '../shared/icon/icon';
 import { FolderDialog } from './folder-dialog';
 import { Folder, FoldersService } from './folders.service';
+import { AiOrb } from '../shared/ai-orb/ai-orb';
 
 /** The Folders tab of the library: create, rename, delete and open folders. */
 @Component({
   selector: 'app-folders-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon, FolderDialog, ConfirmDialog],
+  imports: [AiOrb, RouterLink, Icon, FolderDialog, ConfirmDialog],
   templateUrl: './folders-tab.html',
   styleUrl: './folders-tab.scss',
 })

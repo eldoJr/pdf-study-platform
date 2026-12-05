@@ -11,6 +11,7 @@ import { Icon, IconName } from '../shared/icon/icon';
 import { Logo } from '../shared/logo/logo';
 import { StepProgress } from '../shared/step-progress/step-progress';
 import { OnboardingOptions, OnboardingService, Profile } from './onboarding.service';
+import { AiOrb } from '../shared/ai-orb/ai-orb';
 
 type StepId = 'profile' | 'subjects' | 'insight' | 'goal' | 'frequency' | 'done';
 
@@ -70,7 +71,7 @@ const CATEGORY: Record<string, keyof typeof INSIGHTS> = {
 
 @Component({
   selector: 'app-welcome',
-  imports: [ReactiveFormsModule, RouterLink, Icon, Logo, StepProgress],
+  imports: [AiOrb, ReactiveFormsModule, RouterLink, Icon, Logo, StepProgress],
   templateUrl: './welcome.html',
   styleUrl: './welcome.scss',
 })

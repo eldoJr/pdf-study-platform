@@ -10,7 +10,7 @@
 
   <main id="main" class="main">
     @if (state() === 'loading') {
-      <p class="status" role="status">Loading…</p>
+      <p class="status" role="status"><app-ai-orb state="thinking" size="sm" [decorative]="true" /> Loading…</p>
     } @else if (state() === 'error') {
       <div class="card">
         <h1 tabindex="-1">We couldn't load this page</h1>

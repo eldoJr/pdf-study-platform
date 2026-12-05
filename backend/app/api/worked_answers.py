@@ -1,8 +1,9 @@
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -106,20 +107,36 @@ def save_feedback(
     if not _find_exercise(book.chapters, exercise_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Exercise not found.")
 
-    existing = db.scalar(
-        select(WorkedFeedback).where(
-            WorkedFeedback.user_id == user.id,
-            WorkedFeedback.exercise_id == exercise_id,
+    def current() -> Optional[WorkedFeedback]:
+        return db.scalar(
+            select(WorkedFeedback).where(
+                WorkedFeedback.user_id == user.id,
+                WorkedFeedback.book_slug == slug,
+                WorkedFeedback.exercise_id == exercise_id,
+            )
         )
-    )
+
+    existing = current()
     if existing:
         existing.helpful = body.helpful
+        db.commit()
     else:
-        db.add(WorkedFeedback(
-            user_id=user.id,
-            exercise_id=exercise_id,
-            book_slug=slug,
-            helpful=body.helpful,
-        ))
-    db.commit()
+        db.add(WorkedFeedback(user_id=user.id, exercise_id=exercise_id, book_slug=slug, helpful=body.helpful))
+        try:
+            db.commit()
+        except IntegrityError:
+            # Two votes raced; the other one won the insert, so update it instead.
+            db.rollback()
+            row = current()
+            if row is not None:
+                row.helpful = body.helpful
+                db.commit()
     return FeedbackOut(exercise_id=exercise_id, helpful=body.helpful)
+
+
+@router.get("/books/{slug}/feedback", response_model=Dict[str, bool])
+def get_my_feedback(slug: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Dict[str, bool]:
+    """The user's votes in one book, by exercise id, so the page can show what they chose before."""
+    _get_book(db, slug)
+    rows = db.scalars(select(WorkedFeedback).where(WorkedFeedback.user_id == user.id, WorkedFeedback.book_slug == slug)).all()
+    return {r.exercise_id: r.helpful for r in rows}

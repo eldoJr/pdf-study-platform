@@ -104,8 +104,6 @@
 }
 .banner[data-status='failed'], .banner[data-status='no_text'] { border-color: var(--color-danger-border); background: var(--color-danger-bg); color: #9f1239; }
 .banner-text { flex: 1; min-inline-size: 12rem; font-size: var(--text-sm); p + p { font-size: var(--text-xs); opacity: 0.85; } }
-.spin { flex: none; inline-size: 1.125rem; block-size: 1.125rem; border: 2px solid #bae6fd; border-block-start-color: #0369a1; border-radius: 50%; @media (prefers-reduced-motion: no-preference) { animation: spin 0.8s linear infinite; } }
-@keyframes spin { to { rotate: 360deg; } }
 .action-error { display: flex; align-items: center; gap: 0.5rem; font-size: var(--text-sm); color: #9f1239; font-weight: var(--font-weight-medium); }
 
 // ---- Workspace: the PDF takes the full width ----

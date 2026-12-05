@@ -153,8 +153,14 @@ def get_document(doc_id: int, user: User = Depends(get_current_user), db: Sessio
 @router.get("/{doc_id}/file")
 def get_file(doc_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     doc = _owned(db, user, doc_id)
+    try:
+        path = storage.absolute_path(doc.stored_path)
+    except ValueError:
+        path = None
+    if path is None or not path.is_file():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "The file for this document is missing.")
     return FileResponse(
-        storage.absolute_path(doc.stored_path),
+        path,
         media_type="application/pdf",
         content_disposition_type="inline",
         filename=doc.original_filename,
