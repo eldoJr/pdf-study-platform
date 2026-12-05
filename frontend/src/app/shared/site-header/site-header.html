@@ -19,7 +19,7 @@
 
       <ul id="site-menu" class="site-menu" popover="auto" #menu (click)="closeMenu($event)">
         @for (link of links; track link.href) {
-          <li><a class="nav-link" [href]="link.href">{{ link.label }}</a></li>
+          <li><a class="nav-link" routerLink="/" [fragment]="link.href.split('#')[1]">{{ link.label }}</a></li>
         }
         <li class="nav-actions">
           <a class="nav-link" routerLink="/login">Sign in</a>

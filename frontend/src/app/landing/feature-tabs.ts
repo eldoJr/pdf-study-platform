@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Sparkle } from '../assistant/sparkle';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Icon, IconName } from '../shared/icon/icon';
@@ -108,12 +109,11 @@ export class FeatureTabs {
   constructor() {
     // Links such as /#tab-quizzes (used in the footer) open that tool.
     inject(ActivatedRoute)
-      .fragment.pipe()
+      .fragment.pipe(takeUntilDestroyed())
       .subscribe((fragment) => {
         const index = this.features.findIndex((f) => 'tab-' + f.id === fragment);
         if (index >= 0) this.active.set(index);
       });
-    inject(DestroyRef);
   }
   protected readonly current = computed(() => this.features[this.active()]);
 

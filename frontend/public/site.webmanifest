@@ -1,0 +1,16 @@
+{
+  "name": "Lumina",
+  "short_name": "Lumina",
+  "description": "Turn any PDF into a study session: ask questions, then study with summaries, flashcards, quizzes and practice tests.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fafaf9",
+  "theme_color": "#022c22",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/logo-mark.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

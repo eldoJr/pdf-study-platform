@@ -1,0 +1,17 @@
+# Public pages may be indexed; the signed-in app and the API may not.
+User-agent: *
+Allow: /$
+Allow: /login
+Allow: /signup
+Disallow: /api/
+Disallow: /dashboard
+Disallow: /library
+Disallow: /documents
+Disallow: /flashcards
+Disallow: /quizzes
+Disallow: /summaries
+Disallow: /challenges
+Disallow: /mock-exams
+Disallow: /worked-answers
+Disallow: /settings
+Disallow: /welcome

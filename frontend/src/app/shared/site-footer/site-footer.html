@@ -18,7 +18,7 @@
                 @if (link.route) {
                   <a [routerLink]="link.href">{{ link.label }}</a>
                 } @else {
-                  <a [href]="link.href">{{ link.label }}</a>
+                  <a routerLink="/" [fragment]="link.href.split('#')[1]">{{ link.label }}</a>
                 }
               </li>
             }
@@ -27,6 +27,9 @@
       }
     </div>
 
-    <p class="legal">© {{ year }} {{ brand }}. All rights reserved.</p>
+    <div class="legal">
+      <p>© {{ year }} {{ brand }}. All rights reserved.</p>
+      <app-credit [onDark]="true" />
+    </div>
   </div>
 </footer>

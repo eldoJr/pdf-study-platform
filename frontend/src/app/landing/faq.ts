@@ -11,8 +11,8 @@ import { Icon } from '../shared/icon/icon';
 export class Faq {
   protected readonly items = [
     {
-      q: 'What kinds of PDFs work best?',
-      a: 'PDFs with selectable text, such as exported slides, ebooks, papers and typed notes, work best. Scanned pages that are only images may not give good results.',
+      q: 'What kinds of PDFs work?',
+      a: 'Exported slides, ebooks, papers and typed notes work best. Scanned pages are read too, with text recognition, so they take a little longer to get ready. Files can be up to 25 MB, and you can paste text instead of uploading a file.',
     },
     {
       q: 'Where do the answers come from?',
@@ -24,7 +24,11 @@ export class Faq {
     },
     {
       q: 'Can I study from several documents?',
-      a: 'Yes. Every upload is saved to your library, and you can open any document to chat with it or create study sets from it.',
+      a: 'Yes. Every upload is saved to your library, where folders keep each course together. A practice test can combine up to five documents or flashcard sets.',
+    },
+    {
+      q: 'What are practice tests and challenges?',
+      a: 'Practice tests are timed, exam-style tests: you pick the documents, the number of questions, the timer and the question types, including written answers. Challenges are quick games (Match, Memory, Speed run and Blitz) played on your flashcard sets, with your best scores saved.',
     },
     {
       q: 'Does it work on my phone?',

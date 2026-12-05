@@ -161,12 +161,15 @@
         </li>
       </ul>
     </nav>
+
+    <p class="side-credit"><app-credit /></p>
   </aside>
 
   <main id="main" class="content">
     <div class="inner" [class.wide]="wide()">
       <router-outlet />
     </div>
+    <footer class="app-foot"><app-credit /></footer>
   </main>
 
   <app-assistant [pageDocument]="pageDocument()" />

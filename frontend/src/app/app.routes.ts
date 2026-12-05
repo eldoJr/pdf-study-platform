@@ -11,12 +11,14 @@ export const routes: Routes = [
   {
     path: 'signup',
     title: 'Create your account | Lumina',
+    data: { description: 'Create a free Lumina account and turn your first PDF into summaries, flashcards, quizzes and practice tests.' },
     canActivate: [guestGuard],
     loadComponent: () => import('./auth/signup').then((m) => m.Signup),
   },
   {
     path: 'login',
     title: 'Sign in | Lumina',
+    data: { description: 'Sign in to Lumina to keep studying your documents, flashcards, quizzes and practice tests.' },
     canActivate: [guestGuard],
     loadComponent: () => import('./auth/login').then((m) => m.Login),
   },

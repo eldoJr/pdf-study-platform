@@ -285,8 +285,13 @@
     position: fixed;
     inset-block: var(--topbar-h) 0;
     inset-inline-start: 0;
+    // Above the floating Ask Lumina button, so nothing in the drawer is covered.
+    z-index: 50;
+    inline-size: min(var(--side-w), 100vw - 3.5rem);
     block-size: auto;
     margin-inline-start: 0;
+    padding-block-end: max(0.75rem, env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
     translate: -100% 0;
     box-shadow: var(--shadow-lg);
     transition: translate 0.2s var(--ease-out), visibility 0s 0.2s;
@@ -296,7 +301,7 @@
     display: block;
     position: fixed;
     inset: var(--topbar-h) 0 0;
-    z-index: 10;
+    z-index: 49;
     padding: 0;
     border: 0;
     background: rgb(2 6 23 / 0.4);
@@ -345,4 +350,21 @@
 // Floating Ask Lumina centres over the page area, not the whole window.
 @media (min-width: 64rem) {
   .nav-open { --side-offset: var(--side-w); }
+}
+
+// Credit line at the foot of the sidebar
+.side-credit { margin-block-start: auto; padding: 0.75rem 0.625rem 0.25rem; border-block-start: 1px solid var(--color-border-strong); }
+
+// Small screens: the sidebar is closed most of the time, so the credit also sits under the page.
+.app-foot { display: none; }
+@media (max-width: 63.99rem) {
+  .app-foot {
+    display: flex;
+    justify-content: center;
+    margin-block: -2rem 0;
+    padding: 1rem var(--gutter-x) max(5rem, calc(env(safe-area-inset-bottom) + 4.5rem));
+    border-block-start: 1px solid var(--color-border);
+  }
+  // The drawer has its own credit; inside it, keep links large enough to tap.
+  .nav a { min-block-size: 2.625rem; }
 }

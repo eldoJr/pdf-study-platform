@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BRAND_NAME } from '../brand';
+import { Credit } from '../credit/credit';
 import { Logo } from '../logo/logo';
 
 interface FooterColumn {
@@ -11,7 +12,7 @@ interface FooterColumn {
 @Component({
   selector: 'app-site-footer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Logo],
+  imports: [RouterLink, Logo, Credit],
   templateUrl: './site-footer.html',
   styleUrl: './site-footer.scss',
 })
@@ -22,10 +23,12 @@ export class SiteFooter {
     {
       heading: 'Study tools',
       links: [
-        { label: 'Chat with your PDF', href: '/#features' },
-        { label: 'Flashcards', href: '/#features' },
-        { label: 'Summaries', href: '/#features' },
-        { label: 'Practice quizzes', href: '/#features' },
+        { label: 'Ask Lumina', href: '/#tab-chat' },
+        { label: 'Flashcards', href: '/#tab-flashcards' },
+        { label: 'Summaries', href: '/#tab-summaries' },
+        { label: 'Quizzes', href: '/#tab-quizzes' },
+        { label: 'Practice tests', href: '/#tab-practice' },
+        { label: 'Challenges', href: '/#tab-challenges' },
       ],
     },
     {

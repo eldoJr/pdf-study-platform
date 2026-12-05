@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DOCUMENT, effect, HostListener, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -8,6 +8,7 @@ import { FoldersService } from '../../documents/folders.service';
 import { BRAND_NAME } from '../brand';
 import { Icon, IconName } from '../icon/icon';
 import { Logo } from '../logo/logo';
+import { Credit } from '../credit/credit';
 import { Assistant } from '../../assistant/assistant';
 
 const WIDE_QUERY = '(min-width: 64rem)';
@@ -15,7 +16,7 @@ const WIDE_QUERY = '(min-width: 64rem)';
 /** Frame for the signed-in area: top bar, sidebar (a drawer on small screens) and the page outlet. */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Logo, Assistant],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Logo, Assistant, Credit],
   templateUrl: './app-shell.html',
   styleUrl: './app-shell.scss',
 })
@@ -72,14 +73,33 @@ export class AppShell {
     { label: 'Summary', path: '/library', icon: 'file', query: { tab: 'summaries', create: '1' } },
   ];
 
+  private readonly document = inject(DOCUMENT);
+
   constructor() {
     this.foldersApi.load();
+    // On small screens the open drawer covers the page, so the page behind it must not scroll.
+    effect(() => {
+      const lock = this.navOpen() && !matchMedia(WIDE_QUERY).matches;
+      this.document.documentElement.style.overflow = lock ? 'hidden' : '';
+    });
     // On small screens the drawer closes after every navigation.
     this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd))
       .subscribe(() => {
         if (!matchMedia(WIDE_QUERY).matches) this.navOpen.set(false);
       });
+  }
+
+  /** Growing past the drawer breakpoint turns the drawer into the normal sidebar: unlock the page. */
+  @HostListener('window:resize')
+  protected onResize(): void {
+    if (matchMedia(WIDE_QUERY).matches) this.document.documentElement.style.overflow = '';
+  }
+
+  /** Esc closes the drawer on small screens. */
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    if (this.navOpen() && !matchMedia(WIDE_QUERY).matches) this.navOpen.set(false);
   }
 
   protected toggleNav(): void {
