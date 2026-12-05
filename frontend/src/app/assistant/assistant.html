@@ -4,7 +4,7 @@
       #trigger
       type="button"
       class="fab"
-      [class.is-dragging]="dragging() === 'fab'"
+      [class.is-dragging]="fabDragging()"
       [style.--dx.px]="fabPos().x"
       [style.--dy.px]="fabPos().y"
       aria-haspopup="dialog"
@@ -12,10 +12,10 @@
       aria-describedby="as-move-hint"
       (click)="toggle()"
       (keydown)="onFabKey($event)"
-      (pointerdown)="onPointerDown($event, 'fab')"
-      (pointermove)="onPointerMove($event)"
-      (pointerup)="onPointerUp()"
-      (pointercancel)="onPointerUp()"
+      (pointerdown)="onFabDown($event)"
+      (pointermove)="onFabMove($event)"
+      (pointerup)="onFabUp()"
+      (pointercancel)="onFabUp()"
     >
       Ask {{ brand }} <app-sparkle />
     </button>
@@ -25,24 +25,42 @@
   @if (open()) {
     <section
       class="win"
-      [class.win--wide]="wide()"
-      [class.is-dragging]="dragging() === 'win'"
-      [style.--dx.px]="winPos().x"
-      [style.--dy.px]="winPos().y"
+      [class.is-dragging]="gesture() === 'move'"
+      [class.is-resizing]="!!gesture() && gesture() !== 'move'"
+      [style.left.px]="win()?.x"
+      [style.top.px]="win()?.y"
+      [style.width.px]="win()?.w"
+      [style.height.px]="win()?.h"
       role="dialog"
       aria-labelledby="as-title"
       aria-modal="false"
     >
       <h2 id="as-title" class="visually-hidden">Ask {{ brand }}</h2>
 
+      <!-- Resize from any edge or corner. The bottom-right corner is also reachable by keyboard. -->
+      @for (e of edges; track e) {
+        <span
+          class="rz rz--{{ e }}"
+          [attr.role]="e === 'se' ? 'button' : null"
+          [attr.tabindex]="e === 'se' ? 0 : null"
+          [attr.aria-label]="e === 'se' ? 'Resize window. Use the arrow keys.' : null"
+          [attr.aria-hidden]="e === 'se' ? null : 'true'"
+          (pointerdown)="onWinDown($event, e)"
+          (pointermove)="onWinMove($event)"
+          (pointerup)="onWinUp()"
+          (pointercancel)="onWinUp()"
+          (keydown)="onEdgeKey($event, e)"
+        ></span>
+      }
+
       <!-- ============ header ============ -->
       <header
         class="bar"
         title="Drag to move"
-        (pointerdown)="onPointerDown($event, 'win')"
-        (pointermove)="onPointerMove($event)"
-        (pointerup)="onPointerUp()"
-        (pointercancel)="onPointerUp()"
+        (pointerdown)="onWinDown($event, 'move')"
+        (pointermove)="onWinMove($event)"
+        (pointerup)="onWinUp()"
+        (pointercancel)="onWinUp()"
         (dblclick)="resetPosition()"
       >
         <button type="button" class="ib" [attr.aria-pressed]="picker()" aria-label="Choose a document" title="Choose a document" (click)="picker.set(!picker())">
@@ -57,7 +75,7 @@
         @if (messages().length) {
           <button type="button" class="ib" aria-label="New chat" title="New chat" [disabled]="pending()" (click)="newChat()"><app-icon name="edit" /></button>
         }
-        <button type="button" class="ib" [attr.aria-label]="wide() ? 'Make smaller' : 'Make larger'" [title]="wide() ? 'Make smaller' : 'Make larger'" (click)="wide.set(!wide())">
+        <button type="button" class="ib" [attr.aria-label]="wide() ? 'Make smaller' : 'Make larger'" [title]="wide() ? 'Make smaller' : 'Make larger'" (click)="toggleWide()">
           <app-icon [name]="wide() ? 'shrink' : 'expand'" />
         </button>
         <button type="button" class="ib" aria-label="Close" title="Close" (click)="close()"><app-icon name="chevron" /></button>

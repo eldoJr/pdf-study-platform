@@ -33,15 +33,16 @@
 }
 @keyframes rise { from { opacity: 0; scale: 0.9; } }
 
-// ---- Window ----
+// ---- Window: placed and sized by the component (left, top, width, height) ----
 .win {
   position: fixed;
-  inset-block-end: 1rem;
-  inset-inline-start: calc(50% + var(--side-offset, 0px) / 2);
   z-index: 45;
-  translate: calc(-50% + var(--dx, 0px)) var(--dy, 0px);
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
+  // Before the first measurement: centred near the bottom.
+  inset-block-end: 1rem;
+  inset-inline-start: calc(50% + var(--side-offset, 0px) / 2);
   inline-size: min(100vw - var(--side-offset, 0px) - 2rem, 40rem);
   block-size: min(100dvh - var(--topbar-h, 3.25rem) - 2rem, 38rem);
   border: 1px solid var(--color-border-strong);
@@ -51,9 +52,37 @@
   overflow: hidden;
   @media (prefers-reduced-motion: no-preference) { animation: pop 0.28s var(--ease-out) both; }
 }
-.win--wide { inline-size: min(100vw - var(--side-offset, 0px) - 2rem, 64rem); block-size: calc(100dvh - var(--topbar-h, 3.25rem) - 2rem); }
+.win[style*='left'] { inset-block-end: auto; }
+.win:not([style*='left']) { translate: -50% 0; }
 @keyframes pop { from { opacity: 0; scale: 0.97; } }
 .win.is-dragging { box-shadow: 0 40px 90px -20px rgb(2 44 34 / 0.45); user-select: none; }
+.win.is-resizing { user-select: none; box-shadow: 0 0 0 2px var(--color-brand-400), 0 30px 80px -20px rgb(2 44 34 / 0.35); }
+
+// ---- Resize handles along every edge and corner ----
+.rz { position: absolute; z-index: 5; touch-action: none; }
+.rz--n, .rz--s { inset-inline: 1rem; block-size: 0.5rem; cursor: ns-resize; }
+.rz--n { inset-block-start: 0; }
+.rz--s { inset-block-end: 0; }
+.rz--e, .rz--w { inset-block: 1rem; inline-size: 0.5rem; cursor: ew-resize; }
+.rz--e { inset-inline-end: 0; }
+.rz--w { inset-inline-start: 0; }
+.rz--ne, .rz--nw, .rz--se, .rz--sw { inline-size: 1rem; block-size: 1rem; }
+.rz--ne { inset-block-start: 0; inset-inline-end: 0; cursor: nesw-resize; }
+.rz--sw { inset-block-end: 0; inset-inline-start: 0; cursor: nesw-resize; }
+.rz--nw { inset-block-start: 0; inset-inline-start: 0; cursor: nwse-resize; }
+.rz--se {
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  cursor: nwse-resize;
+  // A small grip so the corner reads as resizable.
+  &::after { content: ''; position: absolute; inset-block-end: 0.4rem; inset-inline-end: 0.4rem; inline-size: 0.5rem; block-size: 0.5rem; border-inline-end: 2px solid var(--color-slate-300); border-block-end: 2px solid var(--color-slate-300); border-end-end-radius: 0.2rem; }
+  &:hover::after { border-color: var(--color-brand-500); }
+  &:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: -3px; border-radius: 0.5rem; }
+}
+.rz:hover { background: rgb(16 185 129 / 0.12); }
+.rz--se:hover { background: none; }
 
 .bar { display: flex; align-items: center; gap: 0.625rem; padding: 0.875rem 1rem 0.5rem; cursor: grab; touch-action: none; }
 .is-dragging .bar { cursor: grabbing; }

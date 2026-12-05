@@ -26,7 +26,14 @@ const DRAG_START = 5;
 const KEY_STEP = 32;
 
 interface Offset { x: number; y: number; }
-type Target = 'fab' | 'win';
+/** The window's box on screen, in CSS pixels. */
+interface Rect { x: number; y: number; w: number; h: number; }
+/** Which edges a gesture moves: all four for a move, one or two for a resize. */
+type Edge = 'move' | 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
+const MIN_W = 320;
+const MIN_H = 360;
+const DEFAULT_W = 640;
+const DEFAULT_H = 608;
 const SUGGESTIONS = ['Hype me up to study this', 'Explain a topic like I just woke up', 'What are the key concepts in this document?'];
 
 /**
@@ -65,13 +72,20 @@ export class Assistant {
   private nextId = 1;
   private lastQuestion = '';
 
-  // ---- dragging: offsets from the default, centred position ----
+  // ---- the button: an offset from its default, centred position ----
   protected readonly fabPos = signal<Offset>({ x: 0, y: 0 });
-  protected readonly winPos = signal<Offset>({ x: 0, y: 0 });
-  protected readonly dragging = signal<Target | null>(null);
-  private drag: { target: Target; el: HTMLElement; startX: number; startY: number; from: Offset; moved: boolean } | null = null;
+  protected readonly fabDragging = signal(false);
+  private fabDrag: { el: HTMLElement; startX: number; startY: number; from: Offset; moved: boolean } | null = null;
   /** Set after a drag so the click that ends it does not also open the window. */
   private swallowClick = false;
+
+  // ---- the window: an explicit box, moved by its header and resized from any edge ----
+  protected readonly win = signal<Rect | null>(null);
+  /** The box to go back to when leaving the expanded size. */
+  private normal: Rect | null = null;
+  protected readonly gesture = signal<Edge | null>(null);
+  private winDrag: { edge: Edge; startX: number; startY: number; from: Rect; moved: boolean } | null = null;
+  protected readonly edges: Edge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 
   protected readonly ready = computed(() => this.docs.documents().filter((d) => d.status === 'ready'));
   protected readonly current = computed(() => this.ready().find((d) => d.id === this.documentId()) ?? null);
@@ -80,7 +94,7 @@ export class Assistant {
     try {
       const saved = JSON.parse(localStorage.getItem(POS_KEY) ?? 'null');
       if (saved?.fab) this.fabPos.set(saved.fab);
-      if (saved?.win) this.winPos.set(saved.win);
+      if (saved?.win?.w) this.win.set(saved.win);
     } catch {
       // Ignore a broken or blocked store; the default position is fine.
     }
@@ -100,7 +114,7 @@ export class Assistant {
         if (this.docs.status() === 'idle') this.docs.load();
         queueMicrotask(() => setTimeout(() => {
           this.box()?.nativeElement.focus();
-          this.reclamp('win');
+          this.win.set(this.fit(this.win() ?? this.defaultRect()));
         }));
       });
     });
@@ -133,90 +147,214 @@ export class Assistant {
     queueMicrotask(() => setTimeout(() => this.trigger()?.nativeElement.focus()));
   }
 
-  // ---- dragging ----
-  protected onPointerDown(event: PointerEvent, target: Target): void {
+  // ---- dragging the button ----
+  protected onFabDown(event: PointerEvent): void {
     if (event.button !== 0) return;
-    // In the window, only the empty part of the header is a handle; its buttons stay buttons.
-    if (target === 'win' && (event.target as HTMLElement).closest('button, a, input, textarea')) return;
-    const el = (target === 'fab' ? event.currentTarget : (event.currentTarget as HTMLElement).closest('.win')) as HTMLElement;
-    this.drag = { target, el, startX: event.clientX, startY: event.clientY, from: (target === 'fab' ? this.fabPos : this.winPos)(), moved: false };
+    this.fabDrag = { el: event.currentTarget as HTMLElement, startX: event.clientX, startY: event.clientY, from: this.fabPos(), moved: false };
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   }
 
-  protected onPointerMove(event: PointerEvent): void {
-    const d = this.drag;
+  protected onFabMove(event: PointerEvent): void {
+    const d = this.fabDrag;
     if (!d) return;
     const dx = event.clientX - d.startX;
     const dy = event.clientY - d.startY;
     if (!d.moved && Math.abs(dx) + Math.abs(dy) < DRAG_START) return;
-    if (!d.moved) {
-      d.moved = true;
-      this.dragging.set(d.target);
-    }
+    d.moved = true;
+    this.fabDragging.set(true);
     event.preventDefault();
-    this.place(d.target, d.el, { x: d.from.x + dx, y: d.from.y + dy });
+    this.placeFab(d.el, { x: d.from.x + dx, y: d.from.y + dy });
   }
 
-  protected onPointerUp(): void {
-    const d = this.drag;
-    this.drag = null;
-    this.dragging.set(null);
-    if (d?.moved) {
-      if (d.target === 'fab') {
-        this.swallowClick = true;
-        // Browsers fire that click right after pointerup; if one never comes, do not eat the next real click.
-        setTimeout(() => (this.swallowClick = false), 0);
-      }
-      this.save();
-    }
+  protected onFabUp(): void {
+    const d = this.fabDrag;
+    this.fabDrag = null;
+    this.fabDragging.set(false);
+    if (!d?.moved) return;
+    this.swallowClick = true;
+    // Browsers fire that click right after pointerup; if one never comes, do not eat the next real click.
+    setTimeout(() => (this.swallowClick = false), 0);
+    this.save();
   }
 
   /** Shift + arrow keys move the button without a mouse. */
   protected onFabKey(event: KeyboardEvent): void {
-    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    const step = this.arrow(event);
     if (!step || !event.shiftKey) return;
     event.preventDefault();
     const pos = this.fabPos();
-    this.place('fab', event.currentTarget as HTMLElement, { x: pos.x + step[0] * KEY_STEP, y: pos.y + step[1] * KEY_STEP });
+    this.placeFab(event.currentTarget as HTMLElement, { x: pos.x + step[0] * KEY_STEP, y: pos.y + step[1] * KEY_STEP });
     this.save();
   }
 
-  /** Put the button or window at an offset, kept fully on screen and below the top bar. */
-  private place(target: Target, el: HTMLElement, wanted: Offset): void {
-    const pos = target === 'fab' ? this.fabPos : this.winPos;
-    const now = pos();
+  /** Put the button at an offset, kept fully on screen and below the top bar. */
+  private placeFab(el: HTMLElement, wanted: Offset): void {
+    const now = this.fabPos();
     const rect = el.getBoundingClientRect();
     const baseLeft = rect.left - now.x;
     const baseTop = rect.top - now.y;
-    const top = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) * 3.25 + MARGIN;
-    const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
-    pos.set({
-      x: Math.round(clamp(wanted.x, MARGIN - baseLeft, innerWidth - MARGIN - rect.width - baseLeft)),
-      y: Math.round(clamp(wanted.y, top - baseTop, innerHeight - MARGIN - rect.height - baseTop)),
+    this.fabPos.set({
+      x: Math.round(this.clamp(wanted.x, MARGIN - baseLeft, innerWidth - MARGIN - rect.width - baseLeft)),
+      y: Math.round(this.clamp(wanted.y, this.topLimit() - baseTop, innerHeight - MARGIN - rect.height - baseTop)),
     });
   }
 
-  /** After a resize, or when the window opens bigger, pull things back on screen. */
-  @HostListener('window:resize')
-  protected onResize(): void {
-    this.reclamp('fab');
-    this.reclamp('win');
+  // ---- moving and resizing the window ----
+  protected onWinDown(event: PointerEvent, edge: Edge): void {
+    if (event.button !== 0) return;
+    // On the header, only the empty part moves the window; its buttons stay buttons.
+    if (edge === 'move' && (event.target as HTMLElement).closest('button, a, input, textarea')) return;
+    const from = this.win() ?? this.defaultRect();
+    this.winDrag = { edge, startX: event.clientX, startY: event.clientY, from, moved: false };
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    if (edge !== 'move') event.preventDefault();
   }
 
-  private reclamp(target: Target): void {
-    const el = document.querySelector<HTMLElement>(target === 'fab' ? 'app-assistant .fab' : 'app-assistant .win');
-    if (el) this.place(target, el, (target === 'fab' ? this.fabPos : this.winPos)());
+  protected onWinMove(event: PointerEvent): void {
+    const d = this.winDrag;
+    if (!d) return;
+    const dx = event.clientX - d.startX;
+    const dy = event.clientY - d.startY;
+    if (!d.moved && d.edge === 'move' && Math.abs(dx) + Math.abs(dy) < DRAG_START) return;
+    if (!d.moved) {
+      d.moved = true;
+      this.gesture.set(d.edge);
+      this.wide.set(false); // a manual size replaces the expanded one
+    }
+    event.preventDefault();
+    this.win.set(this.apply(d.from, d.edge, dx, dy));
   }
 
+  protected onWinUp(): void {
+    const d = this.winDrag;
+    this.winDrag = null;
+    this.gesture.set(null);
+    if (d?.moved) {
+      this.normal = this.win();
+      this.save();
+    }
+  }
+
+  /** Arrow keys on a resize handle resize the window (Shift for bigger steps). */
+  protected onEdgeKey(event: KeyboardEvent, edge: Edge): void {
+    const step = this.arrow(event);
+    if (!step) return;
+    event.preventDefault();
+    const by = event.shiftKey ? KEY_STEP * 2 : KEY_STEP / 2;
+    this.wide.set(false);
+    this.win.set(this.apply(this.win() ?? this.defaultRect(), edge, step[0] * by, step[1] * by));
+    this.normal = this.win();
+    this.save();
+  }
+
+  /** Expand to fill the page area, or go back to the size it had before. */
+  protected toggleWide(): void {
+    if (this.wide()) {
+      this.wide.set(false);
+      this.win.set(this.fit(this.normal ?? this.defaultRect()));
+    } else {
+      this.normal = this.win() ?? this.defaultRect();
+      this.wide.set(true);
+      const area = this.area();
+      this.win.set({ x: area.left, y: area.top, w: area.right - area.left, h: area.bottom - area.top });
+    }
+    this.save();
+  }
+
+  /** Double-clicking the header puts the button and window back where they started. */
   protected resetPosition(): void {
     this.fabPos.set({ x: 0, y: 0 });
-    this.winPos.set({ x: 0, y: 0 });
+    this.wide.set(false);
+    this.normal = null;
+    this.win.set(this.defaultRect());
     this.save();
+  }
+
+  /** Move or resize from a starting box, keeping a minimum size and the box on screen. */
+  private apply(from: Rect, edge: Edge, dx: number, dy: number): Rect {
+    const area = this.area();
+    if (edge === 'move') return this.fit({ ...from, x: from.x + dx, y: from.y + dy });
+    let { x, y, w, h } = from;
+    const right = x + w;
+    const bottom = y + h;
+    if (edge.includes('e')) w = this.clamp(w + dx, MIN_W, area.right - x);
+    if (edge.includes('s')) h = this.clamp(h + dy, MIN_H, area.bottom - y);
+    if (edge.includes('w')) {
+      x = this.clamp(x + dx, area.left, right - MIN_W);
+      w = right - x;
+    }
+    if (edge.includes('n')) {
+      y = this.clamp(y + dy, area.top, bottom - MIN_H);
+      h = bottom - y;
+    }
+    return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
+  }
+
+  /** Shrink the box if the screen got smaller, then slide it fully into view. */
+  private fit(r: Rect): Rect {
+    const area = this.area();
+    const w = this.clamp(r.w, Math.min(MIN_W, area.right - area.left), area.right - area.left);
+    const h = this.clamp(r.h, Math.min(MIN_H, area.bottom - area.top), area.bottom - area.top);
+    return {
+      x: Math.round(this.clamp(r.x, area.left, area.right - w)),
+      y: Math.round(this.clamp(r.y, area.top, area.bottom - h)),
+      w: Math.round(w),
+      h: Math.round(h),
+    };
+  }
+
+  /** Centred over the page area (right of the sidebar), sitting near the bottom. */
+  private defaultRect(): Rect {
+    const area = this.area();
+    const side = this.sideOffset();
+    const w = Math.min(DEFAULT_W, area.right - Math.max(area.left, side + MARGIN));
+    const h = Math.min(DEFAULT_H, area.bottom - area.top);
+    return this.fit({ x: side + (innerWidth - side - w) / 2, y: area.bottom - h, w, h });
+  }
+
+  /** Where the window may go: the viewport minus a small margin, below the top bar. */
+  private area(): { left: number; top: number; right: number; bottom: number } {
+    return { left: MARGIN, top: this.topLimit(), right: innerWidth - MARGIN, bottom: innerHeight - MARGIN };
+  }
+
+  private topLimit(): number {
+    return (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) * 3.25 + MARGIN;
+  }
+
+  private sideOffset(): number {
+    const shell = document.querySelector('.shell');
+    const value = shell ? getComputedStyle(shell).getPropertyValue('--side-offset').trim() : '';
+    if (!value) return 0;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    return value.endsWith('rem') ? parseFloat(value) * rem : parseFloat(value) || 0;
+  }
+
+  private arrow(event: KeyboardEvent): [number, number] | null {
+    return ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[event.key] ?? null;
+  }
+
+  private clamp(v: number, lo: number, hi: number): number {
+    return Math.min(Math.max(v, lo), Math.max(lo, hi));
+  }
+
+  /** After a browser resize, pull the button and window back on screen. */
+  @HostListener('window:resize')
+  protected onResize(): void {
+    const fab = document.querySelector<HTMLElement>('app-assistant .fab');
+    if (fab) this.placeFab(fab, this.fabPos());
+    const r = this.win();
+    if (!r) return;
+    if (this.wide()) {
+      const area = this.area();
+      this.win.set({ x: area.left, y: area.top, w: area.right - area.left, h: area.bottom - area.top });
+    } else {
+      this.win.set(this.fit(r));
+    }
   }
 
   private save(): void {
     try {
-      localStorage.setItem(POS_KEY, JSON.stringify({ fab: this.fabPos(), win: this.winPos() }));
+      localStorage.setItem(POS_KEY, JSON.stringify({ fab: this.fabPos(), win: this.wide() ? this.normal : this.win() }));
     } catch {
       // The position still applies for this visit.
     }
