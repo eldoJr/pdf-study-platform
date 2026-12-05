@@ -75,8 +75,8 @@
           <span class="chip" [class.chip--green]="s.total > 0 && s.known === s.total">
             {{ s.total > 0 && s.known === s.total ? 'All learned' : s.total + ' cards' }}
           </span>
-          <h3><a class="stretch" [routerLink]="['/flashcards', s.id]">{{ s.title }}</a></h3>
-          <p class="set-doc">{{ s.document_title }}</p>
+          <h3><a class="stretch" [attr.title]="s.title" [routerLink]="['/flashcards', s.id]">{{ s.title }}</a></h3>
+          <p class="set-doc" [attr.title]="s.document_title">{{ s.document_title }}</p>
           <div class="set-progress">
             <progress [value]="s.known" [max]="s.total || 1" [attr.aria-label]="'Cards known in ' + s.title"></progress>
             <span>{{ s.known }} of {{ s.total }} known</span>

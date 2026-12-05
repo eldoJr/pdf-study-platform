@@ -9,6 +9,8 @@
   -webkit-line-clamp: 3;
   line-clamp: 3;
   overflow: hidden;
+  min-block-size: 4.5em;
+  line-height: 1.5;
   font-size: var(--text-sm);
   color: var(--color-slate-600);
 }

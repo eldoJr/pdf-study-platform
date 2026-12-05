@@ -28,7 +28,7 @@
               {{ q.attempts ? q.attempts + (q.attempts === 1 ? ' attempt' : ' attempts') + ', last ' + q.last_percent + '%' : 'Ready when you are' }}
             </p>
             <div class="foot">
-              <span class="meta">{{ q.document_title }} · {{ date(q.created_at) }}</span>
+              <span class="meta-line"><span class="clip" [attr.title]="q.document_title">{{ q.document_title }}</span><span class="tail">· {{ date(q.created_at) }}</span></span>
               <button type="button" class="icon-btn icon-btn--danger above" [attr.aria-label]="'Delete ' + q.title" (click)="askToDelete(q)">
                 <app-icon name="trash" />
               </button>

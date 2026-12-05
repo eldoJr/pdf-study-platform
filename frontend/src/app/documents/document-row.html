@@ -2,7 +2,7 @@
   <span class="icon"><app-icon name="file" /></span>
 
   <div class="text">
-    <p class="title"><a [routerLink]="['/documents', doc().id]">{{ doc().title }}</a></p>
+    <p class="title"><a [attr.title]="doc().title" [routerLink]="['/documents', doc().id]">{{ doc().title }}</a></p>
     <p class="meta">
       {{ meta(doc()) }}
       @if (folderName(); as folder) {

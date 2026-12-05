@@ -44,7 +44,7 @@
                 </button>
               </div>
               <h2><a class="stretch" [routerLink]="['/flashcards', s.id]">{{ s.title }}</a></h2>
-              <p class="meta">{{ s.document_title }} · {{ range(s) }}</p>
+              <p class="meta-line"><span class="clip" [attr.title]="s.document_title">{{ s.document_title }}</span><span class="tail">· {{ range(s) }}</span></p>
               <div class="progress-wrap">
                 <progress [value]="s.known" [max]="s.total || 1" [attr.aria-label]="'Cards known in ' + s.title"></progress>
                 <span class="progress-text">{{ s.known }} of {{ s.total }} known · {{ percent(s) }}%</span>

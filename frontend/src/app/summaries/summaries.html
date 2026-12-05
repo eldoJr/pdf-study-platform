@@ -21,7 +21,7 @@
             <h2><a class="stretch" [routerLink]="['/summaries', s.id]">{{ s.title }}</a></h2>
             <p class="overview">{{ s.overview }}</p>
             <div class="foot">
-              <span class="meta">{{ s.document_title }} · {{ date(s.created_at) }}</span>
+              <span class="meta-line"><span class="clip" [attr.title]="s.document_title">{{ s.document_title }}</span><span class="tail">· {{ date(s.created_at) }}</span></span>
               <button type="button" class="icon-btn icon-btn--danger above" [attr.aria-label]="'Delete ' + s.title" (click)="askToDelete(s)">
                 <app-icon name="trash" />
               </button>

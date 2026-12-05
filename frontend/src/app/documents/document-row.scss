@@ -27,7 +27,7 @@
 
 .text { flex: 1; min-inline-size: 0; }
 
-.title { font-size: var(--text-sm); font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
+.title { font-size: var(--text-sm); font-weight: var(--font-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .title a { color: inherit; text-decoration: none; &:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .meta { margin-block-start: 0.125rem; font-size: var(--text-xs); color: var(--color-text-muted); }
 
