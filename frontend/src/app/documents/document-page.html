@@ -1,91 +1,118 @@
 <app-generate-dialog />
-
 @switch (loadState()) {
   @case ('loading') {
-    <p class="note" role="status">Loading document…</p>
+    <div class="skeleton" aria-hidden="true">
+      <span class="sk sk--title"></span>
+      <div class="sk-row"><span class="sk sk--pane"></span><span class="sk sk--side"></span></div>
+    </div>
+    <p class="visually-hidden" role="status">Loading document…</p>
   }
   @case ('missing') {
     <div class="note" role="alert">
+      <span class="note-icon"><app-icon name="file" /></span>
       <h1>Document not found</h1>
       <p>It may have been deleted.</p>
-      <a class="btn btn--primary" routerLink="/documents">Back to documents</a>
+      <a class="btn btn--primary btn--sm" routerLink="/library" [queryParams]="{ tab: 'documents' }">Back to documents</a>
     </div>
   }
   @case ('error') {
     <div class="note" role="alert">
-      <p>We could not load this document.</p>
-      <button type="button" class="btn btn--outline" (click)="retryLoad()">Try again</button>
+      <span class="note-icon note-icon--bad"><app-icon name="alert" /></span>
+      <h1>We could not load this document</h1>
+      <button type="button" class="btn btn--outline btn--sm" (click)="retryLoad()">Try again</button>
     </div>
   }
   @case ('ready') {
     @if (doc(); as d) {
+      <!-- ============ header ============ -->
       <header class="head">
-        <a class="back" routerLink="/documents"><app-icon name="back" /> Documents</a>
-        <h1>{{ d.title }}</h1>
-        @if (meta()) {
-          <p class="meta">{{ meta() }}</p>
-        }
+        <div class="head-main">
+          <a class="back" routerLink="/library" [queryParams]="{ tab: 'documents' }" aria-label="Back to documents"><app-icon name="back" /></a>
+          <span class="thumb" aria-hidden="true"><span class="pdf">PDF</span></span>
+          <div class="title">
+            <h1>{{ d.title }}</h1>
+            <ul class="meta">
+              <li class="status" [attr.data-status]="d.status">{{ statusLabel() }}</li>
+              @if (pages()) { <li>{{ meta() }}</li> }
+              <li>{{ size() }}</li>
+              <li>Added {{ added() }}</li>
+            </ul>
+          </div>
+        </div>
+        <div class="head-actions">
+          <a class="icon-btn" [href]="fileUrl()" target="_blank" rel="noopener" aria-label="Open the original PDF in a new tab" title="Open original PDF">
+            <app-icon name="external" />
+          </a>
+          @if (d.status === 'ready') {
+            <button type="button" class="ask" (click)="ask()">Ask {{ brand }} <app-sparkle /></button>
+          }
+        </div>
       </header>
 
-      <div class="create" role="group" aria-label="Create study material from this document">
-        <span class="create-label">Create</span>
-        <button type="button" class="btn btn--outline btn--sm" [disabled]="d.status !== 'ready'" (click)="create('summary')"><app-icon name="file" /> Summary</button>
-        <button type="button" class="btn btn--outline btn--sm" [disabled]="d.status !== 'ready'" (click)="create('flashcards')"><app-icon name="layers" /> Flashcards</button>
-        <button type="button" class="btn btn--outline btn--sm" [disabled]="d.status !== 'ready'" (click)="create('quiz')"><app-icon name="quiz" /> Quiz</button>
-      </div>
-
-      <!-- On small screens only one pane shows at a time -->
-      <div class="switch" role="group" aria-label="Show">
-        <button type="button" [attr.aria-pressed]="pane() === 'document'" (click)="pane.set('document')">
-          <app-icon name="file" /> Document
-        </button>
-        <button type="button" [attr.aria-pressed]="pane() === 'chat'" (click)="pane.set('chat')">
-          <app-icon name="message" /> Chat
-        </button>
-      </div>
-
-      <div class="workspace" [attr.data-pane]="pane()">
-        <section class="pane pane--doc" aria-label="Document">
-          <app-pdf-viewer [documentId]="d.id" />
-        </section>
-
-        <section class="pane pane--chat" aria-label="Chat">
-          @if (d.status === 'ready') {
-            <app-chat-panel [documentId]="d.id" [pageCount]="pages()" (cite)="goToPage($event)" />
+      <!-- ============ study tools ============ -->
+      <div class="tools" role="group" aria-label="Create study material from this document">
+        @for (t of tools; track t.label) {
+          @if (t.kind) {
+            <button type="button" class="tool" [disabled]="d.status !== 'ready'" (click)="create(t.kind)">
+              <span class="tool-icon tool-icon--{{ t.tone }}"><app-icon [name]="t.icon" /></span>
+              <span class="tool-text"><span class="tool-label">{{ t.label }}</span><span class="tool-hint">{{ t.hint }}</span></span>
+            </button>
           } @else {
-            <div class="locked">
-              <span class="locked-icon"><app-icon name="message" /></span>
-              @switch (d.status) {
-                @case ('processing') {
-                  <h2>Getting this document ready</h2>
-                  @if (d.progress_total) {
-                    <p role="status">Reading scanned pages: {{ d.progress_done ?? 0 }} of {{ d.progress_total }}</p>
-                    <progress [value]="d.progress_done ?? 0" [max]="d.progress_total" aria-label="Scanned pages read"></progress>
-                  } @else {
-                    <p role="status">We are reading it so you can ask questions. This page updates by itself.</p>
-                  }
-                }
-                @case ('no_text') {
-                  <h2>No text to chat with</h2>
-                  <p>{{ d.status_detail ?? 'No readable text was found. If this is a scan, read it again to try OCR.' }}</p>
-                  <button type="button" class="btn btn--primary" (click)="process()">Read again</button>
-                }
-                @case ('failed') {
-                  <h2>Processing failed</h2>
-                  <p>{{ d.status_detail ?? 'We could not read this document. You can try again.' }}</p>
-                  <button type="button" class="btn btn--primary" (click)="process()">Try again</button>
-                }
-                @default {
-                  <h2>Not processed yet</h2>
-                  <p>Process this document to ask questions about it.</p>
-                  <button type="button" class="btn btn--primary" (click)="process()">Process document</button>
-                }
-              }
-              @if (actionError(); as message) {
-                <p class="action-error" role="alert"><app-icon name="alert" /> {{ message }}</p>
-              }
-            </div>
+            <a class="tool" [class.tool--off]="d.status !== 'ready'" [attr.aria-disabled]="d.status !== 'ready' ? 'true' : null" [routerLink]="d.status === 'ready' ? '/mock-exams' : null" [queryParams]="{ doc: d.id }">
+              <span class="tool-icon tool-icon--{{ t.tone }}"><app-icon [name]="t.icon" /></span>
+              <span class="tool-text"><span class="tool-label">{{ t.label }}</span><span class="tool-hint">{{ t.hint }}</span></span>
+            </a>
           }
+        }
+      </div>
+
+      @if (d.status !== 'ready') {
+        <div class="banner" [attr.data-status]="d.status" role="status">
+          @switch (d.status) {
+            @case ('processing') {
+              <span class="spin" aria-hidden="true"></span>
+              <div class="banner-text">
+                <p><strong>Getting this document ready</strong></p>
+                <p>{{ d.progress_total ? 'Reading scanned pages: ' + (d.progress_done ?? 0) + ' of ' + d.progress_total : 'Chat and study tools unlock when it is done. This page updates by itself.' }}</p>
+              </div>
+              @if (d.progress_total) {
+                <progress [value]="d.progress_done ?? 0" [max]="d.progress_total" aria-label="Scanned pages read"></progress>
+              }
+            }
+            @case ('no_text') {
+              <app-icon name="alert" />
+              <div class="banner-text">
+                <p><strong>No readable text found</strong></p>
+                <p>{{ d.status_detail ?? 'If this is a scan, read it again to try OCR.' }}</p>
+              </div>
+              <button type="button" class="btn btn--primary btn--sm" (click)="process()">Read again</button>
+            }
+            @case ('failed') {
+              <app-icon name="alert" />
+              <div class="banner-text">
+                <p><strong>Processing failed</strong></p>
+                <p>{{ d.status_detail ?? 'We could not read this document.' }}</p>
+              </div>
+              <button type="button" class="btn btn--primary btn--sm" (click)="process()">Try again</button>
+            }
+            @default {
+              <app-icon name="sparkles" />
+              <div class="banner-text">
+                <p><strong>Not processed yet</strong></p>
+                <p>Process it to chat with it and create study material.</p>
+              </div>
+              <button type="button" class="btn btn--primary btn--sm" (click)="process()">Process document</button>
+            }
+          }
+        </div>
+        @if (actionError(); as message) {
+          <p class="action-error" role="alert"><app-icon name="alert" /> {{ message }}</p>
+        }
+      }
+
+      <div class="workspace">
+        <section class="pane" aria-label="Document">
+          <app-pdf-viewer [documentId]="d.id" />
         </section>
       </div>
     }

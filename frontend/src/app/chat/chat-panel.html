@@ -1,10 +1,20 @@
 <div class="chat">
+  <header class="chat-head">
+    <span class="avatar" aria-hidden="true"><app-icon name="sparkles" /></span>
+    <div class="ch-text">
+      <p class="ch-title">Ask Lumina</p>
+      <p class="ch-sub">Answers come from this document</p>
+    </div>
+    @if (messages().length) {
+      <button type="button" class="ch-clear" [disabled]="pending()" (click)="clear()">New chat</button>
+    }
+  </header>
   <div class="log" #log tabindex="0" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation">
     @if (!messages().length) {
       <div class="welcome">
-        <span class="welcome-icon"><app-icon name="sparkles" /></span>
-        <h2>Ask about this document</h2>
-        <p>Answers come from your PDF and point to the pages they used.</p>
+        <span class="welcome-icon"><app-icon name="message" /></span>
+        <h2>What do you want to know?</h2>
+        <p>Ask anything about this PDF. Each answer links to the pages it used, so you can check it.</p>
         <ul class="suggestions">
           @for (s of suggestions; track s) {
             <li><button type="button" (click)="send(s)">{{ s }}</button></li>
@@ -15,6 +25,10 @@
 
     @for (m of messages(); track m.id) {
       <article class="msg" [class.user]="m.role === 'user'" [attr.aria-label]="m.role === 'user' ? 'You' : 'Lumina'">
+        @if (m.role === 'assistant') {
+          <span class="msg-avatar" aria-hidden="true"><app-icon name="sparkles" /></span>
+        }
+        <div class="msg-body">
         <p class="bubble">
           @for (seg of m.segments; track $index) {
             @if (seg.kind === 'bold') {
@@ -45,11 +59,15 @@
             }
           </p>
         }
+        </div>
       </article>
     }
 
     @if (pending()) {
-      <p class="thinking" role="status">Thinking…</p>
+      <div class="msg thinking" role="status">
+        <span class="msg-avatar" aria-hidden="true"><app-icon name="sparkles" /></span>
+        <p class="bubble dots"><span class="visually-hidden">Lumina is thinking</span><i></i><i></i><i></i></p>
+      </div>
     }
 
     @if (error(); as message) {
@@ -62,6 +80,7 @@
   </div>
 
   <form class="composer" (submit)="$event.preventDefault(); send()">
+    <div class="field">
     <label class="visually-hidden" for="chat-box">Ask a question about this document</label>
     <textarea
       #box
@@ -78,5 +97,7 @@
     <button type="submit" class="send" [disabled]="pending()" aria-label="Send question">
       <app-icon name="arrow" />
     </button>
+    </div>
+    <p class="hint" aria-hidden="true">Enter to send · Shift + Enter for a new line</p>
   </form>
 </div>

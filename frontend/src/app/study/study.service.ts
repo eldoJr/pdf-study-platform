@@ -56,6 +56,28 @@ export class StudyService {
   deleteFlashcardSet(id: number): Observable<void> {
     return this.http.delete<void>(`/api/flashcard-sets/${id}`);
   }
+  saveMatchResult(setId: number, elapsed_ms: number, misses: number): Observable<void> {
+    return this.http.post<void>(`/api/flashcard-sets/${setId}/match-results`, { elapsed_ms, misses });
+  }
+  matchBest(setId: number): Observable<{ best_ms: number | null }> {
+    return this.http.get<{ best_ms: number | null }>(`/api/flashcard-sets/${setId}/match-results/best`);
+  }
+
+  // ---- practice tests ----
+  savePracticeTest(record: {
+    source: string; ids: number[]; title: string; titles: string[];
+    settings: { questions: number; minutes: number; formats: string[] };
+    questions: number; score: number; percent: number; seconds: number; taken_at: string;
+  }): Observable<void> {
+    return this.http.post<void>('/api/practice-tests', record);
+  }
+  practiceTests(limit = 30): Observable<Array<{
+    id: number; source: string; ids: number[]; title: string; titles: string[];
+    settings: { questions: number; minutes: number; formats: string[] };
+    questions: number; score: number; percent: number; seconds: number; taken_at: string;
+  }>> {
+    return this.http.get<any[]>('/api/practice-tests', { params: { limit } });
+  }
 
   // ---- quizzes ----
   quizzes(): Observable<Quiz[]> {

@@ -121,7 +121,13 @@
         <li>
           <a routerLink="/mock-exams" routerLinkActive="active" ariaCurrentWhenActive="page">
             <app-icon name="practiceTest" />
-            <span>Mock exams</span>
+            <span>Practice tests</span>
+          </a>
+        </li>
+        <li>
+          <a routerLink="/worked-answers" routerLinkActive="active" ariaCurrentWhenActive="page">
+            <app-icon name="book" />
+            <span>Worked answers</span>
           </a>
         </li>
         @for (item of soonLinks; track item.label) {
@@ -162,4 +168,6 @@
       <router-outlet />
     </div>
   </main>
+
+  <app-assistant [pageDocument]="pageDocument()" />
 </div>

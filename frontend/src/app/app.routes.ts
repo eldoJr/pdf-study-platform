@@ -94,13 +94,47 @@ export const routes: Routes = [
       },
       {
         path: 'mock-exams',
-        title: 'Mock exams | Lumina',
+        title: 'Practice tests | Lumina',
         loadComponent: () => import('./mock-exams/mock-exams').then((m) => m.MockExams),
       },
       {
-        path: 'mock-exams/:ids',
-        title: 'Mock exam | Lumina',
+        path: 'mock-exams/sets/:ids',
+        title: 'Practice test | Lumina',
+        data: { mode: 'test', source: 'sets' },
         loadComponent: () => import('./mock-exams/exam').then((m) => m.Exam),
+      },
+      {
+        path: 'mock-exams/sets/:ids/bank',
+        title: 'Question bank | Lumina',
+        data: { mode: 'bank', source: 'sets' },
+        loadComponent: () => import('./mock-exams/exam').then((m) => m.Exam),
+      },
+      {
+        path: 'mock-exams/:ids',
+        title: 'Practice test | Lumina',
+        data: { mode: 'test', source: 'docs' },
+        loadComponent: () => import('./mock-exams/exam').then((m) => m.Exam),
+      },
+      {
+        path: 'mock-exams/:ids/bank',
+        title: 'Question bank | Lumina',
+        data: { mode: 'bank', source: 'docs' },
+        loadComponent: () => import('./mock-exams/exam').then((m) => m.Exam),
+      },
+      {
+        path: 'worked-answers',
+        title: 'Worked answers | Lumina',
+        loadComponent: () => import('./worked-answers/worked-answers').then((m) => m.WorkedAnswers),
+      },
+      {
+        path: 'worked-answers/:book',
+        title: 'Textbook solutions | Lumina',
+        loadComponent: () => import('./worked-answers/book-page').then((m) => m.BookPage),
+      },
+      {
+        path: 'worked-answers/:book/:exercise',
+        title: 'Step-by-step solution | Lumina',
+        loadComponent: () => import('./worked-answers/exercise-page').then((m) => m.ExercisePage),
       },
       {
         path: 'settings',

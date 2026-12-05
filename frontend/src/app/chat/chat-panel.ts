@@ -111,6 +111,14 @@ export class ChatPanel {
     });
   }
 
+  /** Start over with an empty conversation. */
+  protected clear(): void {
+    this.messages.set([]);
+    this.error.set(null);
+    this.lastQuestion = '';
+    this.box()?.nativeElement.focus();
+  }
+
   protected retry(): void {
     // The failed question is already in the list; drop it so it is not sent twice.
     this.messages.update((list) => list.slice(0, -1));

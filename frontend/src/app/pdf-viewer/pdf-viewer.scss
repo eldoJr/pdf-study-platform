@@ -17,21 +17,21 @@ app-pdf-viewer { display: block; min-block-size: 0; block-size: 100%; }
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1rem;
-  padding: 0.5rem 0.75rem;
+  padding: 0.375rem 0.5rem;
   border-block-end: 1px solid var(--color-border-strong);
   background: var(--color-surface);
 }
 
-.pv-group { display: flex; align-items: center; gap: 0.25rem; }
+.pv-group { display: flex; align-items: center; gap: 0.125rem; padding: 0.125rem; border-radius: var(--radius-lg); background: var(--color-slate-50); border: 1px solid var(--color-border); }
 
 .pv-btn, .pv-fit {
   display: inline-grid;
   place-items: center;
-  min-inline-size: 2.5rem;
-  min-block-size: 2.5rem;
-  padding-inline: 0.5rem;
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  padding-inline: 0.375rem;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-text);
   font-size: 1.125rem;
@@ -41,21 +41,21 @@ app-pdf-viewer { display: block; min-block-size: 0; block-size: 100%; }
   &[disabled] { color: var(--color-slate-300); cursor: default; }
 }
 
-.pv-fit { min-inline-size: 3.75rem; font-size: var(--text-sm); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+.pv-fit { min-inline-size: 3.25rem; font-size: var(--text-xs); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
 
 .pv-page input {
-  inline-size: 2.75rem;
-  min-block-size: 2.25rem;
+  inline-size: 2.5rem;
+  min-block-size: 1.75rem;
   padding: 0 0.25rem;
   border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--color-surface);
   text-align: center;
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 
-.pv-total { padding-inline: 0.25rem 0.5rem; font-size: var(--text-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.pv-total { padding-inline: 0.25rem 0.375rem; font-size: var(--text-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 
 .pv-scroll {
   position: relative; // pages measure their offset against this box

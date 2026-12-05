@@ -24,7 +24,9 @@ dialog.cz { inline-size: min(100% - 2rem, 30rem); }
 .cz-close { position: absolute; inset-block-start: 1.125rem; inset-inline-end: 1.125rem; margin: 0; }
 .done-badge { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.25rem 0.75rem; border-radius: var(--radius-full); background: var(--color-brand-100); color: var(--color-brand-900); font-size: var(--text-xs); font-weight: var(--font-weight-semibold); app-icon { color: var(--color-brand-700); } }
 .cz-body { display: grid; padding: 0.5rem 1.5rem 0.75rem; }
-.row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-block-size: 3.5rem; border-block-end: 1px solid var(--color-border-strong); &:last-of-type { border-block-end: 0; } }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-block-size: 3.5rem; border-block-end: 1px solid var(--color-border-strong);  }
+.types-title { padding-block: 1rem 0.25rem; font-size: var(--text-2xs); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-widest); text-transform: uppercase; color: var(--color-text-muted); }
+.row--off .row-label { color: var(--color-text-muted); }
 .row-label { display: grid; font-size: var(--text-sm); font-weight: var(--font-weight-semibold); }
 .num { inline-size: 5.5rem; text-align: center; font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
 .switch {

@@ -1,0 +1,122 @@
+@switch (state()) {
+  @case ('loading') {
+    <p class="note" role="status">Loading…</p>
+  }
+  @case ('missing') {
+    <div class="note" role="alert">
+      <h1>Textbook not found</h1>
+      <p>It may have moved. Browse the catalog to find it.</p>
+      <a class="btn btn--primary btn--sm" routerLink="/worked-answers">Browse textbooks</a>
+    </div>
+  }
+  @case ('error') {
+    <div class="note" role="alert">
+      <p>We could not load this textbook.</p>
+      <a class="btn btn--outline btn--sm" routerLink="/worked-answers">Back to worked answers</a>
+    </div>
+  }
+  @case ('ready') {
+    @if (book(); as b) {
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a routerLink="/worked-answers">Worked answers</a></li>
+          <li><a routerLink="/worked-answers">{{ b.subject }}</a></li>
+          <li aria-current="page">{{ b.title }}</li>
+        </ol>
+      </nav>
+
+      <header class="head">
+        <app-book-cover class="large" [book]="b" />
+        <div class="head-text">
+          <p class="kicker">{{ b.subject }} textbook</p>
+          <h1>{{ b.title }}</h1>
+          <p class="meta">{{ b.edition }}@if (b.isbn) { · ISBN: {{ b.isbn }}@if (b.more_isbns) { ({{ b.more_isbns }} more)} }</p>
+          <p class="authors">{{ b.authors }}</p>
+          <ul class="facts">
+            @if (total()) {
+              <li><app-icon name="check" /> {{ total() }} worked solutions</li>
+              <li><app-icon name="layers" /> Step-by-step explanations</li>
+            } @else {
+              <li class="soon">Solutions coming soon</li>
+            }
+          </ul>
+        </div>
+      </header>
+
+      <section class="toc" aria-labelledby="toc-title">
+        <div class="toc-head">
+          <h2 id="toc-title">Chapters</h2>
+          @if (total()) {
+            <div class="find">
+              <app-icon name="search" />
+              <input type="search" placeholder="Find a chapter or section" aria-label="Find a chapter or section" [value]="filter()" (input)="filter.set($any($event.target).value)" />
+            </div>
+          }
+        </div>
+
+        @if (total()) {
+          <ol class="chapters">
+            @for (c of chapters(); track c.number) {
+              <li class="chapter" [class.open]="isOpen(c.number)">
+                <button type="button" class="ch-btn" [attr.aria-expanded]="isOpen(c.number)" [attr.aria-controls]="'ch-' + c.number" (click)="toggle(c.number)">
+                  <span class="ch-num">{{ c.number }}</span>
+                  <span class="ch-text">
+                    <span class="ch-title">{{ c.title }}</span>
+                    <span class="ch-meta">{{ solvedIn(c) ? solvedIn(c) + ' worked solutions' : 'Coming soon' }}</span>
+                  </span>
+                  <app-icon name="chevron" class="chev" />
+                </button>
+                <div class="ch-body" [id]="'ch-' + c.number" [hidden]="!isOpen(c.number)">
+                  @if (c.sections.length) {
+                    <ol class="sections">
+                      @for (s of c.sections; track s.number) {
+                        <li class="section">
+                          <p class="s-title"><span class="s-num">{{ s.number }}</span> {{ s.title }}</p>
+                          @if (s.exercises.length) {
+                            <ul class="exercises" [attr.aria-label]="'Exercises in section ' + s.number">
+                              @for (e of s.exercises; track e.id) {
+                                <li>
+                                  <a class="ex" [routerLink]="['/worked-answers', slug(), e.id]" [attr.aria-label]="'Exercise ' + s.number + ', problem ' + e.number">
+                                    <span class="ex-num">{{ e.number }}</span>
+                                    <span class="ex-text">{{ e.problem }}</span>
+                                    <app-icon name="arrow" />
+                                  </a>
+                                </li>
+                              }
+                            </ul>
+                          } @else {
+                            <p class="s-soon">Solutions for this section are being written.</p>
+                          }
+                        </li>
+                      }
+                    </ol>
+                  } @else {
+                    <p class="s-soon">Solutions for this chapter are being written.</p>
+                  }
+                </div>
+              </li>
+            } @empty {
+              <li class="none">No chapters or sections match "{{ filter() }}".</li>
+            }
+          </ol>
+        } @else {
+          <div class="empty">
+            <span class="empty-icon"><app-icon name="book" /></span>
+            <h3>Solutions for this edition are on the way</h3>
+            <p>We are writing step-by-step solutions for {{ b.title }}. Meanwhile, browse another textbook in {{ b.subject }}.</p>
+            <a class="btn btn--outline btn--sm" routerLink="/worked-answers">Browse textbooks</a>
+          </div>
+        }
+      </section>
+
+      <section class="intro" aria-label="About these solutions">
+        <p>
+          {{ brand }} is giving you the tools you need to take on any subject without having to carry around solutions manuals or printing out PDFs!
+          With step-by-step solutions for <strong>{{ b.title }} {{ b.edition }}</strong>, you'll learn how to solve your toughest homework problems.
+          Our resource for {{ b.title }} includes answers to chapter exercises, as well as detailed information to walk you through the process step by step.
+          Work through each problem one step at a time, check your answer, and move forward with confidence.
+        </p>
+      </section>
+    }
+  }
+}

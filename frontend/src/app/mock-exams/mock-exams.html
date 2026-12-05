@@ -1,15 +1,58 @@
-<header class="head">
-  <div>
-    <h1>Practice tests</h1>
-    <p class="lead">Generate a timed test from one or more of your documents.</p>
+<input #file class="visually-hidden" type="file" accept="application/pdf,.pdf" multiple tabindex="-1" aria-hidden="true" (change)="onPick($event)" />
+
+<!-- ============ Generate: where the questions come from ============ -->
+<section
+  class="hero"
+  [class.dragging]="dragging()"
+  aria-labelledby="gen-title"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave($event)"
+  (drop)="onDrop($event)"
+>
+  <div class="hero-text">
+    <h1 id="gen-title">Generate a practice test</h1>
+    <p class="lead">Choose or upload materials to generate practice questions designed for you.</p>
   </div>
-  <input class="visually-hidden" id="pt-upload" type="file" accept="application/pdf,.pdf" multiple (change)="onPick($event)" />
-  <label class="btn btn--primary btn--sm" for="pt-upload"><app-icon name="upload" /> Upload PDF</label>
-</header>
+  <ul class="sources">
+    <li>
+      <button type="button" class="source" (click)="chooseFiles()">
+        <span class="s-icon s-icon--upload"><app-icon name="upload" /></span>
+        <span class="s-label">Upload files</span>
+        <span class="s-hint">PDF, up to 25 MB</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="source" (click)="openPaste()">
+        <span class="s-icon s-icon--paste"><app-icon name="copy" /></span>
+        <span class="s-label">Paste text</span>
+        <span class="s-hint">Notes or an article</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="source" (click)="openDrive()">
+        <span class="s-icon s-icon--drive" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M8.2 3h7.6l6.1 10.6-3.8 6.6L12 9.6z" fill="#fbbc04" /><path d="M2.1 13.6 8.2 3l3.8 6.6-6.1 10.6z" fill="#34a853" /><path d="M5.9 20.2 9.7 13.6h12.2l-3.8 6.6z" fill="#4285f4" /></svg>
+        </span>
+        <span class="s-label">Google Drive <span class="soon">Soon</span></span>
+        <span class="s-hint">Import from your Drive</span>
+      </button>
+    </li>
+    <li>
+      <button type="button" class="source" (click)="showSets()">
+        <span class="s-icon s-icon--cards"><app-icon name="cards" /></span>
+        <span class="s-label">Flashcard sets</span>
+        <span class="s-hint">{{ sets().length ? sets().length + ' sets ready' : 'Use your cards' }}</span>
+      </button>
+    </li>
+  </ul>
+  @if (dragging()) {
+    <p class="drop-note" aria-hidden="true"><app-icon name="upload" /> Drop your PDFs to upload them</p>
+  }
+</section>
 
 @if (uploading(); as u) {
   <div class="upload-bar" role="status">
-    <app-icon name="upload" />
+    <span class="spin" aria-hidden="true"></span>
     <span class="u-name">Uploading {{ u.name }}</span>
     <progress [value]="u.percent" max="100" [attr.aria-label]="'Uploading ' + u.name"></progress>
     <span class="u-pct">{{ u.percent }}%</span>
@@ -19,103 +62,128 @@
   <p class="banner-error" role="alert"><app-icon name="alert" /> {{ message }}</p>
 }
 
-<section
-  class="builder"
-  [class.dragging]="dragging()"
-  aria-labelledby="pick-title"
-  (dragover)="onDragOver($event)"
-  (dragleave)="onDragLeave($event)"
-  (drop)="onDrop($event)"
->
-  <div class="steps" aria-hidden="true">
-    <span class="step step--on"><b>1</b> Choose documents</span>
-    <i></i>
-    <span class="step"><b>2</b> Customize</span>
-    <i></i>
-    <span class="step"><b>3</b> Take the test</span>
-  </div>
-
-  <div class="b-head">
+<!-- ============ Materials list ============ -->
+<section class="materials" #list aria-labelledby="mat-title">
+  <div class="m-top">
     <div>
-      <h2 id="pick-title">Choose documents</h2>
-      <p class="sub">Pick up to {{ maxDocuments }}. Questions are written from what they say.</p>
+      <h2 id="mat-title">Your materials</h2>
+      <p class="sub">Select up to {{ maxPick }} to build one test.</p>
     </div>
-    @if (docs.count() > 4) {
-      <div class="find">
-        <app-icon name="search" />
-        <input type="search" placeholder="Find a document" aria-label="Find a document" [value]="query()" (input)="query.set($any($event.target).value)" />
-      </div>
-    }
+    <div class="find">
+      <app-icon name="search" />
+      <input type="search" [placeholder]="tab() === 'docs' ? 'Find a document' : 'Find a flashcard set'" aria-label="Find in your materials" [value]="query()" (input)="query.set($any($event.target).value)" />
+    </div>
   </div>
 
-  @switch (docs.status()) {
-    @case ('error') {
-      <div class="banner-error" role="alert">
-        <app-icon name="alert" /> We could not load your documents.
-        <button type="button" class="retry" (click)="docs.load()">Try again</button>
-      </div>
-    }
-    @case ('ready') {
-      @if (docs.count()) {
-        <ul class="docs">
-          @for (d of visible(); track d.id) {
-            <li>
-              <label class="doc" [class.on]="isSelected(d)" [class.off]="!canPick(d)" [attr.data-status]="d.status">
-                <input type="checkbox" [checked]="isSelected(d)" [disabled]="!canPick(d)" (change)="toggle(d)" />
-                <span class="doc-thumb" aria-hidden="true">
-                  <span class="fold"></span>
-                  <span class="pdf">PDF</span>
-                </span>
-                <span class="doc-text">
-                  <span class="doc-title">{{ d.title }}</span>
-                  <span class="doc-meta">
-                    @if (d.status === 'processing') { <span class="spin" aria-hidden="true"></span> }
-                    {{ statusLabel(d) }}
+  <div class="tabs" role="group" aria-label="Material type">
+    <button type="button" [attr.aria-pressed]="tab() === 'docs'" (click)="setTab('docs')"><app-icon name="file" /> Documents <span class="n">{{ docs.count() }}</span></button>
+    <button type="button" [attr.aria-pressed]="tab() === 'sets'" (click)="setTab('sets')"><app-icon name="cards" /> Flashcard sets <span class="n">{{ sets().length }}</span></button>
+  </div>
+
+  @if (tab() === 'docs') {
+    @switch (docs.status()) {
+      @case ('error') {
+        <div class="banner-error" role="alert"><app-icon name="alert" /> We could not load your documents. <button type="button" class="retry" (click)="docs.load()">Try again</button></div>
+      }
+      @case ('ready') {
+        @if (docs.count()) {
+          <ul class="rows">
+            @for (d of visibleDocs(); track d.id) {
+              <li>
+                <label class="row" [class.on]="pickedDocs().has(d.id)" [class.off]="!docPickable(d)" [attr.data-status]="d.status">
+                  <input type="checkbox" [checked]="pickedDocs().has(d.id)" [disabled]="!docPickable(d)" (change)="toggleDoc(d)" />
+                  <span class="check" aria-hidden="true"><app-icon name="check" /></span>
+                  <span class="thumb" aria-hidden="true"><span class="pdf">PDF</span></span>
+                  <span class="r-text">
+                    <span class="r-title">{{ d.title }}</span>
+                    <span class="r-meta">
+                      @if (d.status === 'processing') { <span class="spin spin--sm" aria-hidden="true"></span> }
+                      {{ docMeta(d) }}
+                    </span>
                   </span>
-                </span>
-                <span class="tick" aria-hidden="true"><app-icon name="check" /></span>
-              </label>
-            </li>
-          } @empty {
-            <li class="none">No documents match “{{ query() }}”.</li>
-          }
-        </ul>
-        <p class="drop-hint"><app-icon name="upload" /> Drop PDFs anywhere in this box to upload them.</p>
-      } @else {
-        <div class="empty">
-          <span class="empty-icon"><app-icon name="upload" /></span>
-          <h3>Upload your first document</h3>
-          <p>Drop a PDF here or use the button. Once it's processed, you can build a test from it.</p>
-          <label class="btn btn--primary btn--sm" for="pt-upload"><app-icon name="upload" /> Upload PDF</label>
-        </div>
+                  @if (d.status === 'ready') { <span class="pill pill--ok">Ready</span> }
+                  @else if (d.status === 'processing') { <span class="pill pill--info">Processing</span> }
+                  @else { <span class="pill pill--bad">Unavailable</span> }
+                </label>
+              </li>
+            } @empty {
+              <li class="none">No documents match “{{ query() }}”.</li>
+            }
+          </ul>
+        } @else {
+          <div class="empty">
+            <span class="empty-icon"><app-icon name="upload" /></span>
+            <h3>No documents yet</h3>
+            <p>Upload a PDF or paste some text above. Once it's processed, you can test yourself on it.</p>
+            <div class="empty-actions">
+              <button type="button" class="btn btn--primary btn--sm" (click)="chooseFiles()"><app-icon name="upload" /> Upload files</button>
+              <button type="button" class="btn btn--outline btn--sm" (click)="openPaste()">Paste text</button>
+            </div>
+          </div>
+        }
+      }
+      @default {
+        <ul class="rows" aria-hidden="true">@for (n of [1, 2, 3]; track n) { <li class="skeleton"></li> }</ul>
       }
     }
-    @default {
-      <ul class="docs" aria-hidden="true">
-        @for (n of [1, 2, 3, 4]; track n) { <li class="skeleton"></li> }
-      </ul>
+  } @else {
+    @switch (setsState()) {
+      @case ('error') {
+        <div class="banner-error" role="alert"><app-icon name="alert" /> We could not load your flashcard sets. <button type="button" class="retry" (click)="loadSets()">Try again</button></div>
+      }
+      @case ('ready') {
+        @if (sets().length) {
+          <ul class="rows">
+            @for (s of visibleSets(); track s.id) {
+              <li>
+                <label class="row" [class.on]="pickedSets().has(s.id)" [class.off]="!setPickable(s)">
+                  <input type="checkbox" [checked]="pickedSets().has(s.id)" [disabled]="!setPickable(s)" (change)="toggleSet(s)" />
+                  <span class="check" aria-hidden="true"><app-icon name="check" /></span>
+                  <span class="thumb thumb--cards" aria-hidden="true"><app-icon name="cards" /></span>
+                  <span class="r-text">
+                    <span class="r-title">{{ s.title }}</span>
+                    <span class="r-meta">{{ s.total }} cards · from {{ s.document_title }}</span>
+                  </span>
+                  <span class="pill">{{ s.known }}/{{ s.total }} known</span>
+                </label>
+              </li>
+            } @empty {
+              <li class="none">No flashcard sets match “{{ query() }}”.</li>
+            }
+          </ul>
+        } @else {
+          <div class="empty">
+            <span class="empty-icon"><app-icon name="cards" /></span>
+            <h3>No flashcard sets yet</h3>
+            <p>Make a set from any document, then turn it into a practice test here.</p>
+            <a class="btn btn--outline btn--sm" routerLink="/library" [queryParams]="{ tab: 'flashcards' }">Go to flashcards</a>
+          </div>
+        }
+      }
+      @default {
+        <ul class="rows" aria-hidden="true">@for (n of [1, 2, 3]; track n) { <li class="skeleton"></li> }</ul>
+      }
     }
   }
 
-  <div class="b-foot">
+  <div class="m-foot">
     <div class="chosen">
       @if (chosen().length) {
         <ul class="chips">
-          @for (d of chosen(); track d.id) {
-            <li><span>{{ d.title }}</span><button type="button" [attr.aria-label]="'Remove ' + d.title" (click)="toggle(d)"><app-icon name="close" /></button></li>
+          @for (c of chosen(); track c.id) {
+            <li><span>{{ c.title }}</span><button type="button" [attr.aria-label]="'Remove ' + c.title" (click)="remove(c.id)"><app-icon name="close" /></button></li>
           }
         </ul>
         <button type="button" class="link" (click)="clear()">Clear</button>
       } @else {
-        <p class="sub">No documents selected yet.</p>
+        <p class="sub">Nothing selected yet.</p>
       }
     </div>
-    <button type="button" class="btn btn--primary btn--sm" [disabled]="!chosen().length" (click)="generate()">
-      <app-icon name="sparkles" /> Generate test
-    </button>
+    <button type="button" class="btn btn--primary btn--sm" [disabled]="!chosen().length" (click)="generate()"><app-icon name="sparkles" /> Generate test</button>
   </div>
 </section>
 
+<!-- ============ Recent tests ============ -->
 <section class="recent" aria-labelledby="recent-title">
   <h2 id="recent-title">Recent tests</h2>
   @if (recent().length) {
@@ -123,12 +191,12 @@
       @for (r of recent(); track r.at) {
         <li>
           <button type="button" class="r-row" (click)="reopen(r)">
-            <span class="r-score r-score--{{ level(r.percent) }}">{{ r.percent }}%</span>
+            <span class="score score--{{ level(r.percent) }}">{{ r.percent }}%</span>
             <span class="r-text">
               <span class="r-title">{{ r.title }}</span>
               <span class="r-meta">{{ r.score }} / {{ r.questions }} correct · {{ minutes(r.seconds) }} · {{ date(r.at) }}</span>
             </span>
-            <span class="r-go">Retake <app-icon name="arrow" /></span>
+            <span class="go">Retake <app-icon name="arrow" /></span>
           </button>
         </li>
       }
@@ -138,11 +206,54 @@
   }
 </section>
 
-<app-customize-dialog
-  [bank]="bank()"
-  [phase]="phase()"
-  [error]="genError()"
-  [pending]="pending()"
-  [initial]="initial()"
-  (retry)="retry()"
-/>
+<app-customize-dialog [bank]="bank()" [phase]="phase()" [error]="genError()" [pending]="pending()" [initial]="initial()" (retry)="retry()" />
+
+<!-- Paste text: saved as a document so it goes through the same pipeline as a PDF. -->
+<dialog #pasteDlg class="modal modal--wide" aria-labelledby="paste-title" (cancel)="pasteBusy() && $event.preventDefault()">
+  <form (submit)="$event.preventDefault(); savePaste()" novalidate>
+    <div class="m-head">
+      <span class="m-icon"><app-icon name="copy" /></span>
+      <div class="m-title">
+        <h1 id="paste-title">Paste text</h1>
+        <p class="m-sub">We save it as a document in your library, then you can test yourself on it.</p>
+      </div>
+      <button type="button" class="m-close" aria-label="Close" [disabled]="pasteBusy()" (click)="closePaste()"><app-icon name="close" /></button>
+    </div>
+    <div class="m-body">
+      <div class="field">
+        <label class="m-label" for="paste-name">Title</label>
+        <input id="paste-name" class="m-input" type="text" maxlength="120" placeholder="For example, Database notes week 3" [value]="pasteTitle()" (input)="pasteTitle.set($any($event.target).value)" />
+      </div>
+      <div class="field">
+        <label class="m-label" for="paste-body">Text</label>
+        <textarea id="paste-body" class="m-input area" rows="10" [attr.maxlength]="maxPaste" placeholder="Paste your notes, a chapter or an article here" [value]="pasteText()" (input)="pasteText.set($any($event.target).value)" aria-describedby="paste-count"></textarea>
+        <p id="paste-count" class="counter" [class.counter--low]="pasteText().trim().length < minPaste">
+          {{ pasteText().length.toLocaleString() }} / {{ maxPaste.toLocaleString() }} characters{{ pasteText().trim().length < minPaste ? ' · at least ' + minPaste : '' }}
+        </p>
+      </div>
+      @if (pasteError(); as message) {
+        <p class="m-error" role="alert"><app-icon name="alert" /> {{ message }}</p>
+      }
+    </div>
+    <div class="m-foot">
+      <button type="button" class="btn btn--outline btn--sm" [disabled]="pasteBusy()" (click)="closePaste()">Cancel</button>
+      <button type="submit" class="btn btn--primary btn--sm" [disabled]="pasteBusy()" [attr.aria-busy]="pasteBusy()">{{ pasteBusy() ? 'Saving…' : 'Save and use' }}</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Google Drive needs a Google Cloud project and sign-in, which the server does not have yet. -->
+<dialog #driveDlg class="modal" aria-labelledby="drive-title">
+  <div class="m-head">
+    <span class="m-icon"><app-icon name="link" /></span>
+    <div class="m-title">
+      <h1 id="drive-title">Google Drive is coming soon</h1>
+      <p class="m-sub">Importing straight from Drive is on the way. For now, download the file as a PDF from Drive and upload it here.</p>
+    </div>
+    <button type="button" class="m-close" aria-label="Close" (click)="closeDrive()"><app-icon name="close" /></button>
+  </div>
+  <div class="m-foot">
+    <button type="button" class="btn btn--outline btn--sm" (click)="closeDrive()">Close</button>
+    <button type="button" class="btn btn--primary btn--sm" (click)="closeDrive(); chooseFiles()"><app-icon name="upload" /> Upload a PDF</button>
+  </div>
+</dialog>

@@ -1,287 +1,279 @@
 @switch (state()) {
   @case ('loading') {
-    <div class="note" role="status"><span class="spinner" aria-hidden="true"></span> Loading exam…</div>
+    <div class="note" role="status"><span class="spin" aria-hidden="true"></span> Loading your test…</div>
   }
   @case ('missing') {
     <div class="note" role="alert">
-      <h1>Exam not found</h1>
-      <p>It may have been deleted, or it has no questions.</p>
-      <a class="btn btn--primary btn--sm" routerLink="/mock-exams">Back to mock exams</a>
+      <h1>Test not found</h1>
+      <p>Its questions may have been deleted.</p>
+      <a class="btn btn--primary btn--sm" routerLink="/mock-exams">Back to practice tests</a>
     </div>
   }
   @case ('error') {
     <div class="note" role="alert">
-      <p>We could not load this exam.</p>
+      <p>We could not load this test.</p>
       <button type="button" class="btn btn--outline btn--sm" (click)="load()">Try again</button>
     </div>
   }
   @case ('ready') {
-    @switch (phase()) {
-      <!-- ============ setup ============ -->
-      @case ('setup') {
-        <a class="back" routerLink="/mock-exams"><app-icon name="back" /> Mock exams</a>
-        <div class="setup">
-          <section class="card intro">
-            <span class="hero-icon"><app-icon name="practiceTest" /></span>
-            <h1>{{ title() }}</h1>
-            <ul class="facts">
-              <li><strong>{{ all().length }}</strong> questions</li>
-              <li><strong>{{ documents().length }}</strong> {{ documents().length === 1 ? 'document' : 'documents' }}</li>
-            </ul>
-            @if (multi()) {
-              <h2 class="label">Covers</h2>
-              <ul class="covers">
-                @for (d of documents(); track d) {
-                  <li><app-icon name="file" /> <span>{{ d }}</span></li>
-                }
-              </ul>
-            }
-            <h2 class="label">Exam rules</h2>
-            <ul class="rules">
-              <li><app-icon name="check" /> Answers and explanations stay hidden until you submit.</li>
-              <li><app-icon name="check" /> Move freely between questions and flag any you want to revisit.</li>
-              <li><app-icon name="check" /> Your score is saved to your recent exams.</li>
-            </ul>
-          </section>
-
-          <section class="card options" aria-labelledby="opts-title">
-            <h2 id="opts-title" class="label">Set up your exam</h2>
-            <fieldset>
-              <legend>Time limit</legend>
-              <div class="pills">
-                <label class="pill"><input type="radio" name="limit" [checked]="limit() === null" (change)="limit.set(null)" /><span>No limit</span></label>
-                @for (o of limitOptions(); track o.minutes) {
-                  <label class="pill"><input type="radio" name="limit" [checked]="limit() === o.minutes" (change)="limit.set(o.minutes)" /><span>{{ o.label }}</span></label>
-                }
-              </div>
-              <p class="hint">The suggested time is one minute per question. The exam is submitted for you when time runs out.</p>
-            </fieldset>
-            <label class="switch">
-              <input type="checkbox" role="switch" [checked]="shuffle()" (change)="shuffle.set($any($event.target).checked)" />
-              <span class="track" aria-hidden="true"></span>
-              <span class="switch-text"><strong>Shuffle questions</strong> {{ multi() ? 'Mix the documents together.' : 'Mix up the order each time.' }}</span>
-            </label>
-            <button type="button" class="btn btn--primary" (click)="start()">Start exam <app-icon name="arrow" /></button>
-          </section>
+    @if (mode === 'bank') {
+      <!-- ============ question bank ============ -->
+      <header class="bank-head">
+        <a class="back" routerLink="/mock-exams"><app-icon name="back" /> Practice tests</a>
+        <div class="bank-title">
+          <div>
+            <h1>Question bank</h1>
+            <p class="sub">{{ title() }} · {{ bank()?.items?.length }} questions</p>
+          </div>
+          <button type="button" class="btn btn--primary btn--sm" (click)="openCustomize()">Take a test</button>
         </div>
+      </header>
+      @for (g of groups(); track g.title) {
+        <section class="bank-group">
+          <h2><app-icon [name]="source === 'sets' ? 'cards' : 'file'" /> {{ g.title }} <span class="count">{{ g.items.length }}</span></h2>
+          <ol class="sheet">
+            @for (item of g.items; track item.key; let i = $index) {
+              <li class="q">
+                <p class="q-prompt"><span class="q-num">{{ i + 1 }}.</span> <span class="q-text">{{ item.prompt }}</span></p>
+                @if (item.quiz) {
+                  <ul class="q-opts q-opts--static">
+                    @for (o of item.quiz.options; track $index) {
+                      <li><span class="ring" aria-hidden="true"></span> {{ o }}</li>
+                    }
+                  </ul>
+                } @else if (item.card) {
+                  <p class="q-answer"><span>Answer</span> {{ item.card.back }}</p>
+                }
+                <p class="q-formats">
+                  @for (f of item.formats; track f) {
+                    <span class="fmt">{{ f === 'mcq' ? 'Multiple choice' : f === 'tf' ? 'True or false' : 'Written' }}</span>
+                  }
+                </p>
+              </li>
+            }
+          </ol>
+        </section>
+      }
+      <app-customize-dialog [bank]="bank()" phase="ready" />
+    } @else {
+      @switch (phase()) {
+        <!-- ============ test ============ -->
+        @case ('test') {
+          <header class="bar">
+            <div class="bar-title">
+              <p class="bar-name">{{ title() }}</p>
+              <p class="bar-sub">{{ answered() }} of {{ questions().length }} answered</p>
+            </div>
+            <div class="bar-progress" aria-hidden="true"><span [style.inline-size.%]="(100 * answered()) / questions().length"></span></div>
+            @if (secondsLeft() !== null) {
+              <div class="clock" [class.clock--low]="low()" role="timer" aria-label="Time left">{{ clock(secondsLeft()!) }}</div>
+            } @else {
+              <div class="clock clock--plain" role="timer" aria-label="Time used">{{ clock(secondsUsed()) }}</div>
+            }
+            <button type="button" class="btn btn--primary btn--sm" (click)="askToSubmit()">Submit</button>
+          </header>
 
-        @if (previous().length) {
-          <section class="card" aria-labelledby="history-title">
-            <h2 id="history-title" class="label">Your attempts</h2>
-            <ul class="history">
-              @for (h of previous(); track h.at) {
-                <li>
-                  <span class="h-date">{{ date(h.at) }}</span>
-                  <span class="h-bar" aria-hidden="true"><span [style.inline-size.%]="h.percent"></span></span>
-                  <strong>{{ h.score }} / {{ h.questions }}</strong>
-                  <span class="chip" [class.chip--green]="h.percent >= 70" [class.chip--amber]="h.percent < 70">{{ h.percent }}%</span>
+          <div class="test">
+            <nav class="rail" aria-label="Question list">
+              <p class="rail-head"><app-icon name="menu" /> Question list</p>
+              <ol>
+                @for (q of questions(); track q.key; let i = $index) {
+                  <li>
+                    <button
+                      type="button"
+                      [class.on]="active() === i"
+                      [class.done]="isAnswered(q)"
+                      [attr.aria-current]="active() === i ? 'location' : null"
+                      [attr.aria-label]="'Question ' + (i + 1) + (isAnswered(q) ? ', answered' : ', not answered')"
+                      (click)="goTo(i)"
+                    >{{ i + 1 }}</button>
+                  </li>
+                }
+              </ol>
+            </nav>
+
+            <ol class="sheet">
+              @for (q of questions(); track q.key; let i = $index) {
+                <li class="q" [id]="'tq-' + i" [attr.data-i]="i" tabindex="-1">
+                  @if (q.format === 'written') {
+                    <div class="written">
+                      <label class="q-prompt" [for]="'w-' + i">
+                        <span class="q-num">{{ i + 1 }}.</span>
+                        <span class="q-text">@for (p of parts(q.prompt); track $index) {@if (p.blank) {<span class="blank" aria-label="blank"></span>} @else {{{ p.text }}}}</span>
+                      </label>
+                      @if (multi()) { <p class="q-from"><app-icon [name]="source === 'sets' ? 'cards' : 'file'" /> {{ q.item.sourceTitle }}</p> }
+                      <textarea
+                        class="answer"
+                        [id]="'w-' + i"
+                        rows="3"
+                        placeholder="Write your answer"
+                        [attr.maxlength]="writtenMax"
+                        [attr.aria-describedby]="'wc-' + i"
+                        [value]="textOf(q)"
+                        (input)="write(q, $event)"
+                      ></textarea>
+                      <p class="chars" [id]="'wc-' + i">{{ textOf(q).length }}/{{ writtenMax }} characters</p>
+                    </div>
+                  } @else {
+                    <fieldset>
+                      <legend class="q-prompt"><span class="q-num">{{ i + 1 }}.</span> <span class="q-text">{{ q.prompt }}</span></legend>
+                      @if (multi()) { <p class="q-from"><app-icon [name]="source === 'sets' ? 'cards' : 'file'" /> {{ q.item.sourceTitle }}</p> }
+                      <div class="q-opts" [class.q-opts--tf]="q.format === 'tf'">
+                        @for (o of q.options; track $index) {
+                          <label class="opt">
+                            <input type="radio" [name]="q.key" [checked]="chosenOf(q) === $index" (change)="choose(q, $index)" />
+                            <span>{{ o }}</span>
+                          </label>
+                        }
+                      </div>
+                      @if (isAnswered(q)) {
+                        <button type="button" class="clear" (click)="clear(q)">Clear answer</button>
+                      }
+                    </fieldset>
+                  }
                 </li>
               }
-            </ul>
-          </section>
+              <li class="finish">
+                <p><strong>{{ answered() }} of {{ questions().length }}</strong> answered{{ unanswered() ? '. Unanswered questions count as wrong.' : '. All done!' }}</p>
+                <button type="button" class="btn btn--primary btn--sm" (click)="askToSubmit()">Submit test</button>
+              </li>
+            </ol>
+          </div>
+          @if (timeUp()) {
+            <p class="warn" role="alert"><app-icon name="alert" /> Time is up. Submitting your answers…</p>
+          }
+          @if (submitError() && timeUp()) {
+            <p class="warn warn--error" role="alert"><app-icon name="alert" /> {{ submitError() }} <button type="button" class="clear" (click)="submit()">Try again</button></p>
+          }
         }
-      }
 
-      <!-- ============ exam ============ -->
-      @case ('exam') {
-        <header class="exam-bar">
-          <div class="exam-title">
-            <p class="exam-name">{{ title() }}</p>
-            <p class="exam-sub">Question {{ pos() + 1 }} of {{ questions().length }} · {{ answered() }} answered</p>
-          </div>
-          <div class="clock" [class.clock--low]="low()" role="timer" [attr.aria-label]="secondsLeft() === null ? 'Time used' : 'Time left'">
-            <app-icon name="refresh" />
-            <span>{{ secondsLeft() === null ? clock(secondsUsed()) : clock(secondsLeft()!) }}</span>
-          </div>
-          <button type="button" class="btn btn--primary btn--sm" (click)="askToSubmit()">Submit exam</button>
-        </header>
-
-        <div class="exam-layout">
-          @if (current(); as item) {
-            <section class="paper" aria-label="Question">
-              <div class="paper-top">
-                <div class="tags">
-                  <span class="kind">{{ item.kind === 'tf' ? 'True or false' : 'Choose one answer' }}</span>
-                  @if (multi()) {
-                    <span class="from" [attr.title]="item.documentTitle"><app-icon name="file" /> {{ item.documentTitle }}</span>
-                  }
-                </div>
-                <button type="button" class="flag" [class.on]="flags().has(item.index)" [attr.aria-pressed]="flags().has(item.index)" (click)="toggleFlag()">
-                  <app-icon name="alert" /> {{ flags().has(item.index) ? 'Flagged' : 'Flag for review' }} <kbd aria-hidden="true">F</kbd>
-                </button>
+        <!-- ============ results ============ -->
+        @case ('results') {
+          <a class="back" routerLink="/mock-exams"><app-icon name="back" /> Practice tests</a>
+          <section class="result" aria-labelledby="result-title">
+            <div class="donut" role="img" [attr.aria-label]="percent() + ' percent'">
+              <svg viewBox="0 0 44 44" aria-hidden="true">
+                <circle class="track" cx="22" cy="22" r="19" pathLength="100" />
+                <circle class="value" cx="22" cy="22" r="19" pathLength="100" [style.stroke-dashoffset]="100 - percent()" />
+              </svg>
+              <span class="donut-text">{{ percent() }}<small>%</small></span>
+            </div>
+            <div class="result-text">
+              <p class="grade">{{ grade() }}</p>
+              <h1 id="result-title">{{ score() }} of {{ results().length }} correct</h1>
+              <p class="sub">{{ title() }}</p>
+              <ul class="tally">
+                <li class="ok"><strong>{{ counts().correct }}</strong> correct</li>
+                <li class="bad"><strong>{{ counts().wrong }}</strong> incorrect</li>
+                <li><strong>{{ counts().skipped }}</strong> skipped</li>
+                <li><strong>{{ clock(secondsUsed()) }}</strong> time</li>
+              </ul>
+              <div class="result-actions">
+                <button type="button" class="btn btn--primary btn--sm" (click)="retake()"><app-icon name="refresh" /> Retake test</button>
+                <button type="button" class="btn btn--outline btn--sm" (click)="openCustomize()">New settings</button>
               </div>
-              <form (submit)="$event.preventDefault()">
-                <fieldset>
-                  <legend><span #questionHeading class="prompt" tabindex="-1">{{ item.prompt }}</span></legend>
-                  <div class="options" [class.options--tf]="item.kind === 'tf'">
-                    @for (option of item.options; track $index) {
-                      <label class="option" [class.selected]="answers()[item.index] === $index">
-                        <input type="radio" [name]="'q' + item.quizId + '-' + item.id" [checked]="answers()[item.index] === $index" (change)="choose($index)" />
-                        <span class="marker" aria-hidden="true">{{ letter($index) }}</span>
-                        <span class="option-text">{{ option }}</span>
-                      </label>
-                    }
-                  </div>
-                </fieldset>
-              </form>
-              <div class="paper-foot">
-                <button type="button" class="btn btn--outline btn--sm" (click)="go(pos() - 1)" [disabled]="pos() === 0"><app-icon name="back" /> Previous</button>
-                <button type="button" class="link" [disabled]="answers()[item.index] === null" (click)="clear()">Clear answer</button>
-                @if (isLast()) {
-                  <button type="button" class="btn btn--primary btn--sm" (click)="askToSubmit()">Review and submit</button>
-                } @else {
-                  <button type="button" class="btn btn--primary btn--sm" (click)="go(pos() + 1)">Next <app-icon name="arrow" /></button>
+            </div>
+          </section>
+
+          @if (bySource().length > 1) {
+            <section class="by-doc" aria-labelledby="by-doc-title">
+              <h2 id="by-doc-title">Score by {{ source === 'sets' ? 'set' : 'document' }}</h2>
+              <ul>
+                @for (d of bySource(); track d.title) {
+                  <li>
+                    <span class="by-title">{{ d.title }}</span>
+                    <span class="by-bar" aria-hidden="true"><span [style.inline-size.%]="d.percent"></span></span>
+                    <strong>{{ d.right }}/{{ d.total }}</strong>
+                  </li>
                 }
-              </div>
+              </ul>
             </section>
           }
 
-          <aside class="palette" aria-label="Question navigator">
-            <h2 class="label">Questions</h2>
-            <ol>
-              @for (item of questions(); track item.index; let i = $index) {
-                <li>
-                  <button
-                    type="button"
-                    [class.answered]="answeredQuestion(item)"
-                    [class.flagged]="flags().has(item.index)"
-                    [attr.aria-current]="i === pos() ? 'step' : null"
-                    [attr.aria-label]="'Question ' + (i + 1) + ', ' + (answeredQuestion(item) ? 'answered' : 'not answered') + (flags().has(item.index) ? ', flagged' : '')"
-                    (click)="go(i)"
-                  >{{ i + 1 }}</button>
-                </li>
-              }
-            </ol>
-            <ul class="legend" aria-hidden="true">
-              <li><i class="dot dot--answered"></i> Answered</li>
-              <li><i class="dot dot--flagged"></i> Flagged</li>
-              <li><i class="dot"></i> Not answered</li>
-            </ul>
-            <p class="tip" aria-hidden="true">Press <kbd>A</kbd>–<kbd>D</kbd> to answer, <kbd>←</kbd> <kbd>→</kbd> to move.</p>
-          </aside>
-        </div>
-        @if (timeUp()) {
-          <p class="warn" role="alert"><app-icon name="alert" /> Time is up. Submitting your answers…</p>
-        }
-        @if (submitError() && timeUp()) {
-          <p class="warn warn--error" role="alert"><app-icon name="alert" /> {{ submitError() }} <button type="button" class="link" (click)="submit()">Try again</button></p>
-        }
-      }
-
-      <!-- ============ results ============ -->
-      @case ('results') {
-        <a class="back" routerLink="/mock-exams"><app-icon name="back" /> Mock exams</a>
-        <section class="score" aria-labelledby="score-title">
-          <div class="donut" role="img" [attr.aria-label]="percent() + ' percent'">
-            <svg viewBox="0 0 44 44" aria-hidden="true">
-              <circle class="track" cx="22" cy="22" r="19" pathLength="100" />
-              <circle class="value" cx="22" cy="22" r="19" pathLength="100" [style.stroke-dashoffset]="100 - percent()" />
-            </svg>
-            <span class="donut-text">{{ percent() }}<small>%</small></span>
-          </div>
-          <p class="grade grade--{{ grade().tone }}">{{ grade().label }}</p>
-          <h1 id="score-title">{{ title() }}</h1>
-          <ul class="tally">
-            <li class="tally--ok"><strong>{{ counts().correct }}</strong> correct</li>
-            <li class="tally--bad"><strong>{{ counts().wrong }}</strong> incorrect</li>
-            <li><strong>{{ counts().skipped }}</strong> skipped</li>
-            <li><strong>{{ clock(secondsUsed()) }}</strong> time taken</li>
-            <li><strong>{{ perQuestion() }}s</strong> per question</li>
-          </ul>
-          <div class="score-actions">
-            <button type="button" class="btn btn--light btn--sm" (click)="start()"><app-icon name="refresh" /> Sit it again</button>
-            <button type="button" class="btn btn--outline-light btn--sm" (click)="backToSetup()">Exam options</button>
-          </div>
-        </section>
-
-        @if (byDocument().length > 1) {
-          <section class="card docs-result" aria-labelledby="by-doc-title">
-            <h2 id="by-doc-title" class="label">Score by document</h2>
-            <ul class="by-doc">
-              @for (d of byDocument(); track d.title) {
-                <li>
-                  <span class="by-title">{{ d.title }}</span>
-                  <span class="by-bar" aria-hidden="true"><span [style.inline-size.%]="d.percent"></span></span>
-                  <strong>{{ d.right }} / {{ d.total }}</strong>
-                  <span class="chip" [class.chip--green]="d.percent >= 70" [class.chip--amber]="d.percent < 70">{{ d.percent }}%</span>
-                </li>
-              }
-            </ul>
+          <section aria-labelledby="review-title">
+            <div class="review-head">
+              <h2 id="review-title">Review</h2>
+              <div class="seg" role="group" aria-label="Filter answers">
+                <button type="button" [attr.aria-pressed]="reviewFilter() === 'all'" (click)="reviewFilter.set('all')">All {{ results().length }}</button>
+                <button type="button" [attr.aria-pressed]="reviewFilter() === 'missed'" (click)="reviewFilter.set('missed')">Missed {{ counts().wrong + counts().skipped }}</button>
+              </div>
+            </div>
+            @if (shown().length) {
+              <ol class="sheet">
+                @for (r of shown(); track r.key) {
+                  <li class="q">
+                    <p class="q-prompt">
+                      <span class="q-num">{{ r.n }}.</span>
+                      <span class="q-text">{{ r.prompt }}</span>
+                      @if (r.isCorrect) { <span class="tag tag--ok">{{ r.overridden ? 'Marked correct' : 'Correct' }}</span> }
+                      @else if (r.chosen === null && !r.written) { <span class="tag">Skipped</span> }
+                      @else { <span class="tag tag--bad">Incorrect</span> }
+                    </p>
+                    @if (r.format === 'written') {
+                      <dl class="w-review">
+                        <div [class.right]="r.isCorrect" [class.wrong]="!r.isCorrect">
+                          <dt>Your answer</dt>
+                          <dd>{{ r.written ?? 'No answer' }}</dd>
+                        </div>
+                        <div class="right">
+                          <dt>Correct answer</dt>
+                          <dd>{{ r.answer }}</dd>
+                        </div>
+                      </dl>
+                      @if (r.written) {
+                        <button type="button" class="override" (click)="override(r)">
+                          @if (r.isCorrect) { <app-icon name="close" /> {{ r.overridden ? 'Undo, I was wrong' : 'Mark as incorrect' }} }
+                          @else { <app-icon name="check" /> I was right }
+                        </button>
+                      }
+                    } @else {
+                      <ul class="q-opts q-opts--static">
+                        @for (o of r.options; track $index) {
+                          <li [class.right]="$index === r.correct" [class.wrong]="$index === r.chosen && !r.isCorrect">
+                            <span class="ring" aria-hidden="true">
+                              @if ($index === r.correct) { <app-icon name="check" /> } @else if ($index === r.chosen) { <app-icon name="close" /> }
+                            </span>
+                            {{ o }}
+                            @if ($index === r.chosen) { <span class="mine">Your answer</span> }
+                          </li>
+                        }
+                      </ul>
+                    }
+                    @if (r.explanation) { <p class="why">{{ r.explanation }}</p> }
+                    @if (r.page && r.documentId) {
+                      <a class="page" [routerLink]="['/documents', r.documentId]" [queryParams]="{ page: r.page }">
+                        {{ multi() ? r.sourceTitle + ', page ' + r.page : 'See page ' + r.page }}
+                      </a>
+                    }
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p class="all-good">Nothing missed. Every answer was right.</p>
+            }
           </section>
         }
-
-        <section aria-labelledby="review-title">
-          <div class="review-head">
-            <h2 id="review-title">Review your answers</h2>
-            <div class="seg" role="group" aria-label="Filter answers">
-              <button type="button" class="seg-btn" [attr.aria-pressed]="reviewFilter() === 'all'" (click)="reviewFilter.set('all')">All {{ total() }}</button>
-              <button type="button" class="seg-btn" [attr.aria-pressed]="reviewFilter() === 'missed'" (click)="reviewFilter.set('missed')">Missed {{ counts().wrong + counts().skipped }}</button>
-              <button type="button" class="seg-btn" [attr.aria-pressed]="reviewFilter() === 'flagged'" (click)="reviewFilter.set('flagged')">Flagged {{ counts().flagged }}</button>
-            </div>
-          </div>
-          @if (shown().length) {
-            <ol class="review">
-              @for (r of shown(); track r.question_id) {
-                <li class="item" [class.wrong]="!r.is_correct">
-                  <p class="status">
-                    @if (r.is_correct) { <span class="badge badge--ok"><app-icon name="check" /> Correct</span> }
-                    @else if (r.chosen === null) { <span class="badge badge--skip">Skipped</span> }
-                    @else { <span class="badge badge--bad"><app-icon name="close" /> Incorrect</span> }
-                    <span class="num">Question {{ r.n }}</span>
-                    @if (multi()) { <span class="num from-doc">· {{ r.documentTitle }}</span> }
-                    @if (r.flagged) { <span class="badge badge--flag"><app-icon name="alert" /> Flagged</span> }
-                  </p>
-                  <p class="rprompt">{{ r.prompt }}</p>
-                  <ul class="ropts">
-                    @for (o of r.options; track $index) {
-                      <li [class.is-right]="$index === r.correct" [class.is-wrong]="$index === r.chosen && !r.is_correct">
-                        <span class="r-mark" aria-hidden="true">
-                          @if ($index === r.correct) { <app-icon name="check" /> } @else if ($index === r.chosen) { <app-icon name="close" /> } @else { {{ letter($index) }} }
-                        </span>
-                        <span class="r-text">{{ o }}</span>
-                        @if ($index === r.correct) { <span class="r-tag">Correct answer</span> } @else if ($index === r.chosen) { <span class="r-tag r-tag--bad">Your answer</span> }
-                      </li>
-                    }
-                  </ul>
-                  @if (r.explanation) { <p class="why">{{ r.explanation }}</p> }
-                  @if (r.page) { <a class="page-link" [routerLink]="['/documents', r.documentId]" [queryParams]="{ page: r.page }">See page {{ r.page }}</a> }
-                </li>
-              }
-            </ol>
-          } @else {
-            <p class="all-good">Nothing to show for this filter.</p>
-          }
-        </section>
       }
+      <app-customize-dialog [bank]="bank()" phase="ready" [initial]="settings()" />
     }
   }
 }
 
-<!-- Submit confirmation: shows what is still open before the exam is sent. -->
-<dialog #submitDlg class="modal" aria-labelledby="submit-title" (cancel)="$event.preventDefault(); closeSubmitDialog()">
+<dialog #submitDlg class="modal" aria-labelledby="submit-title" (cancel)="$event.preventDefault(); closeSubmit()">
   <div class="m-head">
     <span class="m-icon"><app-icon name="check" /></span>
     <div class="m-title">
-      <h1 id="submit-title">Submit your exam?</h1>
-      <p class="m-sub">You can't change your answers after this.</p>
+      <h1 id="submit-title">Submit your test?</h1>
+      <p class="m-sub">{{ unanswered() ? unanswered() + (unanswered() === 1 ? ' question is' : ' questions are') + ' still unanswered and will count as wrong.' : 'You answered every question.' }}</p>
     </div>
-    <button type="button" class="m-close" aria-label="Close" [disabled]="submitting()" (click)="closeSubmitDialog()"><app-icon name="close" /></button>
+    <button type="button" class="m-close" aria-label="Close" [disabled]="submitting()" (click)="closeSubmit()"><app-icon name="close" /></button>
   </div>
-  <div class="m-body">
-    <ul class="sum">
-      <li><strong>{{ answered() }}</strong> answered</li>
-      <li [class.sum--warn]="unanswered() > 0"><strong>{{ unanswered() }}</strong> not answered</li>
-      <li [class.sum--warn]="flags().size > 0"><strong>{{ flags().size }}</strong> flagged</li>
-    </ul>
-    @if (submitError(); as message) {
-      <p class="m-error" role="alert"><app-icon name="alert" /> {{ message }}</p>
-    }
-  </div>
+  @if (submitError(); as message) {
+    <div class="m-body"><p class="m-error" role="alert"><app-icon name="alert" /> {{ message }}</p></div>
+  }
   <div class="m-foot">
-    <button type="button" class="btn btn--outline btn--sm" [disabled]="submitting()" (click)="closeSubmitDialog()">Keep working</button>
-    <button type="button" class="btn btn--primary btn--sm" [disabled]="submitting()" [attr.aria-busy]="submitting()" (click)="submit()">
-      {{ submitting() ? 'Submitting…' : 'Submit exam' }}
-    </button>
+    <button type="button" class="btn btn--outline btn--sm" [disabled]="submitting()" (click)="closeSubmit()">Keep working</button>
+    <button type="button" class="btn btn--primary btn--sm" [disabled]="submitting()" [attr.aria-busy]="submitting()" (click)="submit()">{{ submitting() ? 'Submitting…' : 'Submit test' }}</button>
   </div>
 </dialog>
 <p class="visually-hidden" role="status" aria-live="polite">{{ announcement() }}</p>

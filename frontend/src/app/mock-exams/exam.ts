@@ -1,235 +1,194 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, DestroyRef, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { forkJoin, map } from 'rxjs';
-import { formatDate } from '../shared/format';
+import { forkJoin, map, Observable, of, skip } from 'rxjs';
 import { Icon } from '../shared/icon/icon';
-import { QuizDetail, QuizQuestion, QuizResult } from '../study/models';
+import { Attempt } from '../study/models';
 import { StudyService } from '../study/study.service';
-import { examKey, loadExamHistory, saveExamRecord } from './history';
+import { Bank, bankFromQuizzes, bankFromSets, buildTest, gradeWritten, Source, TestQuestion, TestResult } from './bank';
+import { CustomizeDialog } from './customize-dialog';
+import { ExamSettings, examTitle, saveExamRecord, settingsFromParams } from './history';
 
-type Phase = 'setup' | 'exam' | 'results';
-type ReviewFilter = 'all' | 'missed' | 'flagged';
+type Phase = 'test' | 'results';
+type ReviewFilter = 'all' | 'missed';
+type Answer = number | string;
 
-/** One question of the exam. The exam may mix several documents, each backed by its own generated quiz. */
-interface ExamQuestion extends QuizQuestion {
-  /** Position in the combined exam, before shuffling. Answers and flags use this number. */
-  index: number;
-  quizId: number;
-  documentId: number;
-  documentTitle: string;
-}
-interface ExamResult extends QuizResult {
-  n: number;
-  flagged: boolean;
-  documentId: number;
-  documentTitle: string;
-}
-
-const LETTERS = ['A', 'B', 'C', 'D', 'E'];
-
-function shuffled<T>(list: T[]): T[] {
-  const copy = [...list];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
+export const WRITTEN_MAX = 200;
 
 /**
- * A mock exam made from one or more documents. Each document has a generated quiz; the exam sits
- * their questions together and, on submit, sends one attempt per quiz and merges the results.
+ * Takes a practice test (all questions on one scrolling page with a question list beside it),
+ * or, at /bank, lists the whole question bank.
  */
 @Component({
   selector: 'app-exam',
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, Icon, CustomizeDialog],
   templateUrl: './exam.html',
   styleUrl: './exam.scss',
 })
 export class Exam {
   private readonly study = inject(StudyService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly submitDialog = viewChild.required<ElementRef<HTMLDialogElement>>('submitDlg');
-  private readonly heading = viewChild<ElementRef<HTMLElement>>('questionHeading');
-  /** The route is /mock-exams/12 or /mock-exams/12,15 for an exam over several documents. */
-  private readonly ids = toSignal(
-    inject(ActivatedRoute).paramMap.pipe(
-      map((p) =>
-        (p.get('ids') ?? '')
-          .split(',')
-          .map(Number)
-          .filter((n) => Number.isInteger(n) && n > 0),
-      ),
-    ),
-    { initialValue: [] as number[] },
-  );
+  private readonly customize = viewChild(CustomizeDialog);
 
-  protected readonly quizzes = signal<QuizDetail[]>([]);
+  protected readonly mode: 'test' | 'bank' = this.route.snapshot.data['mode'] === 'bank' ? 'bank' : 'test';
+  protected readonly source: Source = this.route.snapshot.data['source'] === 'sets' ? 'sets' : 'docs';
+  private readonly ids = (this.route.snapshot.paramMap.get('ids') ?? '')
+    .split(',')
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n > 0);
+  protected readonly writtenMax = WRITTEN_MAX;
+
+  protected readonly bank = signal<Bank | null>(null);
   protected readonly state = signal<'loading' | 'ready' | 'missing' | 'error'>('loading');
-  protected readonly phase = signal<Phase>('setup');
-
-  protected readonly all = computed<ExamQuestion[]>(() => {
-    let index = 0;
-    return this.quizzes().flatMap((quiz) =>
-      quiz.questions.map((q) => ({ ...q, index: index++, quizId: quiz.id, documentId: quiz.document_id, documentTitle: quiz.document_title })),
-    );
-  });
-  protected readonly documents = computed(() => [...new Set(this.quizzes().map((q) => q.document_title))]);
-  protected readonly multi = computed(() => this.quizzes().length > 1);
-  protected readonly title = computed(() => {
-    const docs = this.documents();
-    return docs.length === 1 ? `${docs[0]}` : `${docs[0]} and ${docs.length - 1} more`;
-  });
-  protected readonly previous = computed(() => {
-    const key = examKey(this.ids());
-    return loadExamHistory().filter((r) => examKey(r.ids) === key).slice(0, 5);
+  protected readonly phase = signal<Phase>('test');
+  protected readonly settings = signal<ExamSettings>({ questions: 20, minutes: 0, formats: ['mcq'] });
+  protected readonly title = computed(() => examTitle(this.bank()?.titles ?? []));
+  protected readonly multi = computed(() => (this.bank()?.titles.length ?? 0) > 1);
+  /** Bank items grouped by where they came from, for the question bank view. */
+  protected readonly groups = computed(() => {
+    const groups = new Map<string, Bank['items']>();
+    for (const item of this.bank()?.items ?? []) groups.set(item.sourceTitle, [...(groups.get(item.sourceTitle) ?? []), item]);
+    return [...groups.entries()].map(([title, items]) => ({ title, items }));
   });
 
-  // ---- setup ----
-  /** Minutes allowed, or null for no limit. */
-  protected readonly limit = signal<number | null>(null);
-  protected readonly shuffle = signal(true);
-  protected readonly limitOptions = computed(() => {
-    const suggested = Math.max(5, this.all().length);
-    return [...new Set([suggested, Math.round(suggested * 1.5), suggested * 2])].map((m) => ({ minutes: m, label: `${m} min` }));
-  });
-
-  // ---- exam ----
-  private readonly order = signal<number[]>([]);
-  protected readonly pos = signal(0);
-  protected readonly answers = signal<(number | null)[]>([]);
-  protected readonly flags = signal<ReadonlySet<number>>(new Set());
+  // ---- test ----
+  protected readonly questions = signal<TestQuestion[]>([]);
+  protected readonly answers = signal<Record<string, Answer>>({});
+  protected readonly active = signal(0);
   protected readonly secondsLeft = signal<number | null>(null);
   protected readonly secondsUsed = signal(0);
   protected readonly submitting = signal(false);
   protected readonly submitError = signal<string | null>(null);
   protected readonly timeUp = signal(false);
   protected readonly announcement = signal('');
-
-  protected readonly questions = computed<ExamQuestion[]>(() => {
-    const all = this.all();
-    return this.order().map((i) => all[i]);
-  });
-  protected readonly current = computed(() => this.questions()[this.pos()] ?? null);
-  protected readonly answered = computed(() => this.answers().filter((a) => a !== null).length);
-  protected readonly unanswered = computed(() => this.answers().length - this.answered());
-  protected readonly isLast = computed(() => this.pos() === this.questions().length - 1);
+  protected readonly answered = computed(() => this.questions().filter((q) => this.isAnswered(q)).length);
+  protected readonly unanswered = computed(() => this.questions().length - this.answered());
   protected readonly low = computed(() => this.secondsLeft() !== null && this.secondsLeft()! <= 60);
 
   // ---- results ----
-  protected readonly results = signal<ExamResult[] | null>(null);
+  protected readonly results = signal<TestResult[]>([]);
   protected readonly reviewFilter = signal<ReviewFilter>('all');
-  protected readonly score = computed(() => this.results()?.filter((r) => r.is_correct).length ?? 0);
-  protected readonly total = computed(() => this.results()?.length ?? 0);
-  protected readonly percent = computed(() => (this.total() ? Math.round((100 * this.score()) / this.total()) : 0));
+  private recordAt = '';
+  protected readonly score = computed(() => this.results().filter((r) => r.isCorrect).length);
+  protected readonly percent = computed(() => (this.results().length ? Math.round((100 * this.score()) / this.results().length) : 0));
   protected readonly grade = computed(() => {
     const p = this.percent();
-    return p >= 90 ? { label: 'Outstanding', tone: 'high' } : p >= 70 ? { label: 'Pass', tone: 'high' } : p >= 50 ? { label: 'Borderline', tone: 'mid' } : { label: 'Needs work', tone: 'low' };
+    return p >= 90 ? 'Outstanding' : p >= 70 ? 'Well done' : p >= 50 ? 'Getting there' : 'Keep practising';
   });
-  protected readonly counts = computed(() => {
-    const results = this.results() ?? [];
-    return {
-      correct: results.filter((r) => r.is_correct).length,
-      wrong: results.filter((r) => !r.is_correct && r.chosen !== null).length,
-      skipped: results.filter((r) => r.chosen === null).length,
-      flagged: results.filter((r) => r.flagged).length,
-    };
-  });
-  /** How each document did, when the exam covered more than one. */
-  protected readonly byDocument = computed(() => {
-    const map = new Map<string, { title: string; right: number; total: number }>();
-    for (const r of this.results() ?? []) {
-      const row = map.get(r.documentTitle) ?? { title: r.documentTitle, right: 0, total: 0 };
+  protected readonly counts = computed(() => ({
+    correct: this.score(),
+    wrong: this.results().filter((r) => !r.isCorrect && (r.chosen !== null || !!r.written)).length,
+    skipped: this.results().filter((r) => r.chosen === null && !r.written).length,
+  }));
+  protected readonly bySource = computed(() => {
+    const rows = new Map<string, { title: string; right: number; total: number }>();
+    for (const r of this.results()) {
+      const row = rows.get(r.sourceTitle) ?? { title: r.sourceTitle, right: 0, total: 0 };
       row.total++;
-      if (r.is_correct) row.right++;
-      map.set(r.documentTitle, row);
+      if (r.isCorrect) row.right++;
+      rows.set(r.sourceTitle, row);
     }
-    return [...map.values()].map((d) => ({ ...d, percent: Math.round((100 * d.right) / d.total) }));
+    return [...rows.values()].map((d) => ({ ...d, percent: Math.round((100 * d.right) / d.total) }));
   });
-  protected readonly shown = computed(() => {
-    const f = this.reviewFilter();
-    const list = this.results() ?? [];
-    return f === 'missed' ? list.filter((r) => !r.is_correct) : f === 'flagged' ? list.filter((r) => r.flagged) : list;
-  });
-  protected readonly perQuestion = computed(() => (this.total() ? Math.round(this.secondsUsed() / this.total()) : 0));
+  protected readonly shown = computed(() => (this.reviewFilter() === 'missed' ? this.results().filter((r) => !r.isCorrect) : this.results()));
 
-  protected readonly date = formatDate;
-  protected readonly letter = (i: number) => LETTERS[i] ?? String(i + 1);
   /** 83 becomes "1:23". */
   protected readonly clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
   private timer: ReturnType<typeof setInterval> | null = null;
+  private spy?: IntersectionObserver;
   private startedAt = 0;
   private deadline = 0;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.stopTimer());
+    inject(DestroyRef).onDestroy(() => {
+      this.stopTimer();
+      this.spy?.disconnect();
+    });
     this.load();
+    // New settings from the customize modal arrive as new query params on the same page.
+    this.route.queryParamMap.pipe(skip(1), takeUntilDestroyed()).subscribe((p) => {
+      if (this.mode === 'test' && this.bank()) this.start(settingsFromParams(p));
+    });
   }
 
   protected load(): void {
-    const ids = this.ids();
-    if (!ids.length) {
+    if (!this.ids.length) {
       this.state.set('missing');
       return;
     }
     this.state.set('loading');
-    forkJoin(ids.map((id) => this.study.quiz(id))).subscribe({
-      next: (quizzes) => {
-        this.quizzes.set(quizzes);
-        this.limit.set(Math.max(5, quizzes.reduce((n, q) => n + q.questions.length, 0)));
-        this.state.set(this.all().length ? 'ready' : 'missing');
+    const request: Observable<Bank> =
+      this.source === 'sets'
+        ? forkJoin(this.ids.map((id) => this.study.flashcardSet(id))).pipe(map(bankFromSets))
+        : forkJoin(this.ids.map((id) => this.study.quiz(id))).pipe(map(bankFromQuizzes));
+    request.subscribe({
+      next: (bank) => {
+        this.bank.set(bank);
+        if (!bank.items.length) {
+          this.state.set('missing');
+          return;
+        }
+        this.state.set('ready');
+        if (this.mode === 'test') this.start(settingsFromParams(this.route.snapshot.queryParamMap));
       },
       error: (err: HttpErrorResponse) => this.state.set(err.status === 404 ? 'missing' : 'error'),
     });
   }
 
-  // ---- phases ----
-  protected start(): void {
-    const sequence = this.all().map((_, i) => i);
-    if (!sequence.length) return;
-    this.order.set(this.shuffle() ? shuffled(sequence) : sequence);
-    this.answers.set(sequence.map(() => null));
-    this.flags.set(new Set());
-    this.pos.set(0);
-    this.results.set(null);
+  /** Draw the questions for this sitting and start the clock. */
+  protected start(settings: ExamSettings): void {
+    const bank = this.bank();
+    if (!bank) return;
+    let picked = buildTest(bank, settings.formats, settings.questions);
+    if (!picked.length) picked = buildTest(bank, ['mcq', 'tf', 'written'], settings.questions);
+    this.settings.set({ ...settings, questions: picked.length });
+    this.questions.set(picked);
+    this.answers.set({});
+    this.results.set([]);
+    this.reviewFilter.set('all');
     this.submitError.set(null);
     this.timeUp.set(false);
-    this.secondsUsed.set(0);
-    this.reviewFilter.set('all');
-    this.startedAt = Date.now();
+    this.active.set(0);
+    this.phase.set('test');
     this.stopTimer();
-    const minutes = this.limit();
-    if (minutes) {
-      this.deadline = this.startedAt + minutes * 60_000;
-      this.secondsLeft.set(minutes * 60);
+    this.startedAt = Date.now();
+    this.secondsUsed.set(0);
+    if (settings.minutes > 0) {
+      this.deadline = this.startedAt + settings.minutes * 60_000;
+      this.secondsLeft.set(settings.minutes * 60);
     } else {
       this.secondsLeft.set(null);
     }
     this.timer = setInterval(() => this.tick(), 500);
-    this.phase.set('exam');
-    this.announcement.set(`Exam started. ${sequence.length} questions.`);
-    this.focusQuestion();
+    this.announcement.set(`Test started. ${picked.length} questions.`);
+    setTimeout(() => this.watch());
+    window.scrollTo({ top: 0 });
   }
 
-  protected backToSetup(): void {
-    this.phase.set('setup');
+  protected retake(): void {
+    this.start(this.settings());
+  }
+
+  protected openCustomize(): void {
+    this.customize()?.open();
   }
 
   private tick(): void {
     this.secondsUsed.set(Math.round((Date.now() - this.startedAt) / 1000));
-    if (this.limit()) {
-      const left = Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000));
-      if (left !== this.secondsLeft()) {
-        this.secondsLeft.set(left);
-        if (left === 60) this.announcement.set('One minute left.');
-      }
-      if (left === 0 && !this.submitting()) {
-        this.timeUp.set(true);
-        this.closeSubmitDialog();
-        this.submit();
-      }
+    if (this.secondsLeft() === null) return;
+    const left = Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000));
+    if (left !== this.secondsLeft()) {
+      this.secondsLeft.set(left);
+      if (left === 60) this.announcement.set('One minute left.');
+    }
+    if (left === 0 && !this.submitting() && this.phase() === 'test') {
+      this.timeUp.set(true);
+      this.closeSubmit();
+      this.submit();
     }
   }
 
@@ -239,35 +198,63 @@ export class Exam {
   }
 
   // ---- answering ----
-  protected choose(option: number): void {
-    const q = this.current();
-    if (!q || this.submitting()) return;
-    this.answers.update((a) => a.map((v, i) => (i === q.index ? option : v)));
+  protected choose(q: TestQuestion, option: number): void {
+    if (!this.submitting()) this.answers.update((a) => ({ ...a, [q.key]: option }));
   }
 
-  protected clear(): void {
-    const q = this.current();
-    if (!q) return;
-    this.answers.update((a) => a.map((v, i) => (i === q.index ? null : v)));
+  protected write(q: TestQuestion, event: Event): void {
+    const text = (event.target as HTMLTextAreaElement).value.slice(0, WRITTEN_MAX);
+    this.answers.update((a) => ({ ...a, [q.key]: text }));
   }
 
-  protected toggleFlag(): void {
-    const q = this.current();
-    if (!q) return;
-    this.flags.update((f) => {
-      const next = new Set(f);
-      if (!next.delete(q.index)) next.add(q.index);
+  protected clear(q: TestQuestion): void {
+    this.answers.update((a) => {
+      const next = { ...a };
+      delete next[q.key];
       return next;
     });
   }
 
-  protected go(to: number): void {
-    this.pos.set(Math.min(Math.max(to, 0), this.questions().length - 1));
-    this.focusQuestion();
+  protected isAnswered(q: TestQuestion): boolean {
+    const a = this.answers()[q.key];
+    return typeof a === 'number' || (typeof a === 'string' && a.trim().length > 0);
   }
 
-  protected answeredQuestion(q: ExamQuestion): boolean {
-    return this.answers()[q.index] !== null;
+  protected chosenOf(q: TestQuestion): number | null {
+    const a = this.answers()[q.key];
+    return typeof a === 'number' ? a : null;
+  }
+
+  protected textOf(q: TestQuestion): string {
+    const a = this.answers()[q.key];
+    return typeof a === 'string' ? a : '';
+  }
+
+  /** "A(n) ___ is …" prompts keep their blanks, drawn as a line. */
+  protected parts(prompt: string): { text: string; blank: boolean }[] {
+    return prompt.split(/(_{2,})/).filter(Boolean).map((text) => ({ text, blank: /^_{2,}$/.test(text) }));
+  }
+
+  /** Jump to a question from the list. Focus moves to it so keyboard users land there too. */
+  protected goTo(i: number): void {
+    const el = this.host.nativeElement.querySelector<HTMLElement>(`#tq-${i}`);
+    if (!el) return;
+    this.active.set(i);
+    el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    el.focus({ preventScroll: true });
+  }
+
+  /** Highlights the question being read in the question list. */
+  private watch(): void {
+    this.spy?.disconnect();
+    this.spy = new IntersectionObserver(
+      (entries) => {
+        const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (top) this.active.set(Number((top.target as HTMLElement).dataset['i']));
+      },
+      { rootMargin: '-20% 0px -60% 0px' },
+    );
+    this.host.nativeElement.querySelectorAll('[data-i]').forEach((el) => this.spy!.observe(el));
   }
 
   // ---- submitting ----
@@ -276,81 +263,135 @@ export class Exam {
     this.submitDialog().nativeElement.showModal();
   }
 
-  protected closeSubmitDialog(): void {
-    const dialog = this.submitDialog().nativeElement;
-    if (dialog.open) dialog.close();
+  protected closeSubmit(): void {
+    const el = this.submitDialog().nativeElement;
+    if (el.open) el.close();
   }
 
-  /** One attempt per generated quiz, sent together, then merged into a single result. */
   protected submit(): void {
-    if (this.submitting() || !this.quizzes().length) return;
+    if (this.submitting()) return;
     this.submitting.set(true);
     this.submitError.set(null);
     this.secondsUsed.set(Math.round((Date.now() - this.startedAt) / 1000));
-    const answers = this.answers();
-    let offset = 0;
-    const requests = this.quizzes().map((quiz) => {
-      const slice = answers.slice(offset, offset + quiz.questions.length);
-      offset += quiz.questions.length;
-      return this.study.submitAttempt(quiz.id, slice);
-    });
-    forkJoin(requests).subscribe({
-      next: (attempts) => {
+    this.grade$().subscribe({
+      next: (results) => {
         this.stopTimer();
+        this.spy?.disconnect();
         this.submitting.set(false);
-        this.closeSubmitDialog();
-        const flags = this.flags();
-        let n = 0;
-        const merged = attempts.flatMap((attempt, qi) =>
-          attempt.results.map((r): ExamResult => {
-            const index = n++;
-            return { ...r, n: index + 1, flagged: flags.has(index), documentId: this.quizzes()[qi].document_id, documentTitle: this.quizzes()[qi].document_title };
-          }),
-        );
-        this.results.set(merged);
+        this.closeSubmit();
+        this.results.set(results);
         this.phase.set('results');
-        saveExamRecord({
-          ids: this.ids(),
-          title: this.title(),
-          documents: this.documents(),
-          questions: merged.length,
-          percent: this.percent(),
-          score: this.score(),
-          seconds: this.secondsUsed(),
-          at: new Date().toISOString(),
-        });
+        this.recordAt = new Date().toISOString();
+        this.save();
         window.scrollTo({ top: 0 });
       },
       error: (err: HttpErrorResponse) => {
         this.submitting.set(false);
-        this.submitError.set(
-          typeof err.error?.detail === 'string' ? err.error.detail : 'We could not submit your answers. Your choices are kept, so try again.',
-        );
+        this.submitError.set(typeof err.error?.detail === 'string' ? err.error.detail : 'We could not submit your answers. Your choices are kept, so try again.');
       },
     });
   }
 
-  /** A to E or 1 to 5 picks an option, arrows move between questions, F flags the question. */
-  @HostListener('document:keydown', ['$event'])
-  protected onKey(event: KeyboardEvent): void {
-    const q = this.current();
-    const target = event.target as HTMLElement | null;
-    if (this.phase() !== 'exam' || !q || event.altKey || event.ctrlKey || event.metaKey || target?.closest('textarea, input[type="text"], input[type="number"], dialog[open]')) return;
-    const key = event.key.toUpperCase();
-    if (key === 'ARROWRIGHT' || key === 'ARROWLEFT') {
-      // Radios use the arrows to change their own value, so leave those alone.
-      if (!target?.matches('input[type="radio"]')) this.go(this.pos() + (key === 'ARROWRIGHT' ? 1 : -1));
-    } else if (key === 'F') {
-      this.toggleFlag();
-    } else {
-      const option = /^[1-9]$/.test(key) ? Number(key) - 1 : LETTERS.indexOf(key);
-      if (option < 0 || option >= q.options.length) return;
-      event.preventDefault();
-      this.choose(option);
+  /**
+   * Flashcard tests are graded here. Document tests send one attempt per quiz to the server;
+   * written answers go as blank there and are checked here against the correct option.
+   */
+  private grade$(): Observable<TestResult[]> {
+    const picked = this.questions();
+    const answers = this.answers();
+    const base = (q: TestQuestion, n: number): TestResult => {
+      const a = answers[q.key];
+      return {
+        n,
+        key: q.key,
+        format: q.format,
+        prompt: q.prompt,
+        options: q.options,
+        chosen: typeof a === 'number' ? a : null,
+        correct: q.correctIndex,
+        written: typeof a === 'string' && a.trim() ? a.trim() : null,
+        answer: q.answer,
+        isCorrect: false,
+        overridden: false,
+        explanation: '',
+        page: q.item.card?.page ?? null,
+        documentId: q.item.card?.documentId ?? q.item.quiz?.documentId ?? null,
+        sourceTitle: q.item.sourceTitle,
+      };
+    };
+
+    if (this.source === 'sets') {
+      return of(
+        picked.map((q, i) => {
+          const r = base(q, i + 1);
+          r.isCorrect = q.format === 'written' ? gradeWritten(r.written, q.answer ?? '') : r.chosen !== null && r.chosen === q.correctIndex;
+          return r;
+        }),
+      );
     }
+
+    const bank = this.bank()!;
+    const quizIds = [...new Set(picked.map((q) => q.item.quiz!.quizId))];
+    const byQuiz = new Map(picked.map((q) => [q.item.quiz!.quizId + '-' + q.item.quiz!.questionId, q]));
+    return forkJoin(
+      quizIds.map((quizId) => {
+        const questions = bank.items.filter((i) => i.quiz?.quizId === quizId);
+        const sent = questions.map((i) => {
+          const q = byQuiz.get(quizId + '-' + i.quiz!.questionId);
+          const a = q ? answers[q.key] : undefined;
+          return q && q.format !== 'written' && typeof a === 'number' ? a : null;
+        });
+        return this.study.submitAttempt(quizId, sent).pipe(map((attempt: Attempt) => ({ quizId, attempt })));
+      }),
+    ).pipe(
+      map((graded) => {
+        const server = new Map<string, Attempt['results'][number]>();
+        for (const { quizId, attempt } of graded) for (const r of attempt.results) server.set(quizId + '-' + r.question_id, r);
+        return picked.map((q, i) => {
+          const r = base(q, i + 1);
+          const s = server.get(q.item.quiz!.quizId + '-' + q.item.quiz!.questionId);
+          if (!s) return r;
+          r.correct = s.correct;
+          r.options = s.options;
+          r.explanation = s.explanation;
+          r.page = s.page;
+          if (q.format === 'written') {
+            r.answer = s.options[s.correct] ?? '';
+            r.options = [];
+            r.isCorrect = gradeWritten(r.written, r.answer);
+          } else {
+            r.isCorrect = s.is_correct;
+          }
+          return r;
+        });
+      }),
+    );
   }
 
-  private focusQuestion(): void {
-    queueMicrotask(() => setTimeout(() => this.heading()?.nativeElement.focus({ preventScroll: true })));
+  /** Written answers are checked leniently; the student can correct the check after review. */
+  protected override(r: TestResult): void {
+    this.results.update((list) => list.map((x) => (x.key === r.key ? { ...x, isCorrect: !x.isCorrect, overridden: !x.overridden } : x)));
+    this.save(true);
+  }
+
+  private save(isOverride = false): void {
+    const bank = this.bank();
+    if (!bank) return;
+    const record = {
+      source: bank.source,
+      ids: bank.ids,
+      title: this.title(),
+      titles: bank.titles,
+      settings: this.settings(),
+      questions: this.results().length,
+      score: this.score(),
+      percent: this.percent(),
+      seconds: this.secondsUsed(),
+      at: this.recordAt,
+    };
+    saveExamRecord(record);
+    if (!isOverride) {
+      this.study.savePracticeTest({ ...record, taken_at: record.at }).subscribe();
+    }
   }
 }

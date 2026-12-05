@@ -1,4 +1,4 @@
-<dialog #dlg class="modal cz" aria-labelledby="cz-title" (cancel)="onCancel($event)" (close)="onClose()">
+<dialog #dlg class="modal cz" aria-labelledby="cz-title" (cancel)="onCancel($event)">
   @switch (phase()) {
     @case ('generating') {
       <div class="gen" role="status">
@@ -47,20 +47,19 @@
             <label class="row-label" for="cz-t">Timer (minutes) <span class="muted">0 for no timer</span></label>
             <input id="cz-t" class="m-input num" type="number" inputmode="numeric" min="0" max="600" [value]="minutes()" (input)="minutes.set(num($event))" />
           </div>
-          <div class="row">
-            <span class="row-label" id="cz-mcq-label">Multiple choice <span class="muted">{{ countMcq() }} available</span></span>
-            <label class="switch">
-              <input type="checkbox" role="switch" aria-labelledby="cz-mcq-label" [checked]="mcq()" [disabled]="!countMcq()" (change)="setType('mcq', $any($event.target).checked)" />
-              <span class="track" aria-hidden="true"></span>
-            </label>
-          </div>
-          <div class="row">
-            <span class="row-label" id="cz-tf-label">True or false <span class="muted">{{ countTf() }} available</span></span>
-            <label class="switch">
-              <input type="checkbox" role="switch" aria-labelledby="cz-tf-label" [checked]="tf()" [disabled]="!countTf()" (change)="setType('tf', $any($event.target).checked)" />
-              <span class="track" aria-hidden="true"></span>
-            </label>
-          </div>
+          <p class="types-title">Question types</p>
+          @for (t of types; track t.id) {
+            <div class="row" [class.row--off]="!count(t.id)">
+              <span class="row-label" [id]="'cz-' + t.id">
+                {{ t.label }}
+                <span class="muted">{{ count(t.id) ? t.hint + ' · ' + count(t.id) + ' available' : 'Not available for these materials' }}</span>
+              </span>
+              <label class="switch">
+                <input type="checkbox" role="switch" [attr.aria-labelledby]="'cz-' + t.id" [checked]="isOn(t.id)" [disabled]="!count(t.id)" (change)="setType(t.id, $any($event.target).checked)" />
+                <span class="track" aria-hidden="true"></span>
+              </label>
+            </div>
+          }
           @if (invalid(); as message) {
             <p class="m-error" role="alert"><app-icon name="alert" /> {{ message }}</p>
           }

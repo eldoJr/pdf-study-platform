@@ -8,13 +8,14 @@ import { FoldersService } from '../../documents/folders.service';
 import { BRAND_NAME } from '../brand';
 import { Icon, IconName } from '../icon/icon';
 import { Logo } from '../logo/logo';
+import { Assistant } from '../../assistant/assistant';
 
 const WIDE_QUERY = '(min-width: 64rem)';
 
 /** Frame for the signed-in area: top bar, sidebar (a drawer on small screens) and the page outlet. */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Logo],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Logo, Assistant],
   templateUrl: './app-shell.html',
   styleUrl: './app-shell.scss',
 })
@@ -42,6 +43,12 @@ export class AppShell {
   );
   /** The study page (PDF + chat) needs more room than the other pages. */
   protected readonly wide = computed(() => /^\/documents\/\d+/.test(this.url()));
+  private readonly path = computed(() => this.url().split(/[?#]/)[0]);
+  /** The document on screen, so Ask Lumina answers from it by default. */
+  protected readonly pageDocument = computed(() => {
+    const m = /^\/documents\/(\d+)/.exec(this.path());
+    return m ? Number(m[1]) : null;
+  });
 
   /** Sidebar visibility. Open by default on wide screens, a closed drawer on small ones. */
   protected readonly navOpen = signal(matchMedia(WIDE_QUERY).matches);
@@ -57,7 +64,6 @@ export class AppShell {
   ];
   /** Planned sections with no page yet. Shown as disabled so the sidebar already reads complete. */
   protected readonly soonLinks: { label: string; icon: IconName }[] = [
-    { label: 'Worked answers', icon: 'book' },
   ];
   protected readonly createItems: { label: string; path: string; icon: IconName; query: { tab: string } }[] = [
     { label: 'Upload a PDF', path: '/library', icon: 'upload', query: { tab: 'documents' } },

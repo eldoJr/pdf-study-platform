@@ -1,0 +1,184 @@
+<!-- ============ Hero ============ -->
+<section class="hero" aria-labelledby="wa-title">
+  <div class="hero-text">
+    <h1 id="wa-title">Find textbook solutions you can trust</h1>
+    <ul class="perks">
+      <li><span class="perk perk--green"><app-icon name="book" /></span> Step-by-step explanations</li>
+      <li><span class="perk perk--amber"><app-icon name="edit" /></span> Expert-written and verified answers</li>
+      <li><span class="perk perk--violet"><app-icon name="layers" /></span> Millions of solutions for popular textbooks</li>
+    </ul>
+  </div>
+
+  <div class="art" aria-hidden="true">
+    <div class="phone phone--back">
+      <p class="ph-title">Solution</p>
+      <div class="step"><span>Step 1</span><em>v<sub>f</sub> = v<sub>0</sub> + at</em></div>
+      <div class="step"><span>Step 2</span><em>a = <b class="frac"><i>v<sub>f</sub> − v<sub>i</sub></i><i>t</i></b></em></div>
+      <div class="step"><span>Step 3</span><em>a = <b class="frac"><i>15 − 36</i><i>3</i></b></em></div>
+    </div>
+    <div class="phone phone--front">
+      <p class="ph-title">Exercise 3 <span class="verified"><app-icon name="check" /> Verified</span></p>
+      <div class="ph-lines"><i></i><i></i><i class="short"></i></div>
+      <div class="ph-boxes"><i></i><i></i></div>
+      <div class="ph-lines"><i></i><i class="short"></i></div>
+      <span class="ph-book">Calculus</span>
+    </div>
+  </div>
+
+  <div class="search">
+    <app-icon name="search" />
+    <input type="search" placeholder="Search textbooks, ISBNs, questions" aria-label="Search textbooks, ISBNs, questions" [value]="query()" (input)="query.set($any($event.target).value)" />
+    @if (query()) {
+      <button type="button" class="s-clear" aria-label="Clear search" (click)="query.set('')"><app-icon name="close" /></button>
+    }
+  </div>
+</section>
+
+<!-- ============ Browse ============ -->
+<section class="browse" #browse aria-labelledby="browse-title">
+  @if (results(); as found) {
+    <div class="browse-head">
+      <h2 [id]="found.length ? 'browse-title' : 'results-title'">Results for “{{ query() }}”</h2>
+      <p class="sub">{{ found.length }} {{ found.length === 1 ? 'textbook' : 'textbooks' }}</p>
+    </div>
+    @if (found.length) {
+      <ul class="books">
+        @for (r of found; track r.book.title + r.book.edition) {
+          <li>
+            <ng-container *ngTemplateOutlet="card; context: { $implicit: r.book }" />
+          </li>
+        }
+      </ul>
+    }
+  }
+
+  @if (!results()?.length) {
+    <!-- Shown on its own, and under an empty search so there is always something to open. -->
+    <div class="subjects" [class.subjects--empty]="!!results()">
+      @if (results()) {
+        <div class="none">
+          <span class="none-icon"><app-icon name="search" /></span>
+          <div>
+            <p><strong>No textbooks match “{{ query() }}”</strong></p>
+            <p class="sub">Try a title, an author or an ISBN, or browse by subject.</p>
+          </div>
+          <button type="button" class="btn btn--outline btn--sm" (click)="query.set('')">Clear search</button>
+        </div>
+      }
+      <h2 id="browse-title">Browse by subject</h2>
+      <div class="tabs" role="tablist" aria-label="Subjects" (keydown)="onTabKey($event)">
+        @for (s of subjects; track s) {
+          <button type="button" role="tab" [attr.aria-selected]="subject() === s" [attr.tabindex]="subject() === s ? 0 : -1" (click)="pick(s)">{{ s }}</button>
+        }
+      </div>
+      <div role="tabpanel" [attr.aria-label]="subject()">
+        @if (!books().length) {
+          <div class="shelf-empty">
+            <div class="shelf-art" aria-hidden="true"><i></i><i></i><i></i><span></span></div>
+            <h3>No {{ subject() }} textbooks yet</h3>
+            <p>We're writing step-by-step solutions for {{ subject() }} textbooks. Check back soon.</p>
+            @if (stocked().length) {
+              <div class="shelf-try">
+                <span>Available now:</span>
+                @for (s of stocked(); track s) {
+                  <button type="button" (click)="pick(s)">{{ s }}</button>
+                }
+              </div>
+            }
+          </div>
+        }
+        <ul class="books">
+          @for (book of visible(); track book.title + book.edition) {
+            <li>
+              <ng-container *ngTemplateOutlet="card; context: { $implicit: book }" />
+            </li>
+          }
+        </ul>
+        @if (hasMore()) {
+          <button type="button" class="view-all" (click)="showAll.set(!showAll())">
+            {{ showAll() ? 'Show fewer' : 'View all in ' + subject() }} <app-icon name="arrow" />
+          </button>
+        } @else if (books().length) {
+          <p class="view-all view-all--static">Showing all in {{ subject() }}</p>
+        }
+      </div>
+    </div>
+  }
+</section>
+
+<ng-template #card let-book>
+  <a class="book" [routerLink]="['/worked-answers', slug(book)]">
+    <app-book-cover [book]="book" />
+    <span class="b-text">
+      <span class="b-title">{{ book.title }}</span>
+      <span class="b-meta">
+        {{ book.edition }}@if (book.isbn) { · ISBN: {{ book.isbn }}@if (book.more_isbns) { ({{ book.more_isbns }} more)} }
+      </span>
+      <span class="b-authors">{{ book.authors }}</span>
+      @if (worked(book); as n) {
+        <span class="b-count"><app-icon name="check" /> {{ n }} worked solutions</span>
+      } @else {
+        <span class="b-count b-count--soon">Solutions coming soon</span>
+      }
+    </span>
+  </a>
+</ng-template>
+
+<!-- ============ Why ============ -->
+<section class="why" aria-label="Why worked answers">
+  <article class="feature">
+    <div class="f-art f-art--steps" aria-hidden="true">
+      <div class="f-step"><b>1</b><i></i><i class="short"></i></div>
+      <div class="f-step"><b>2</b><i></i><i class="mid"></i></div>
+      <div class="f-step f-step--on"><b>3</b><i></i><i class="short"></i></div>
+    </div>
+    <div class="f-text">
+      <h2>Step-by-step explanations promote deeper understanding</h2>
+      <p>Step-by-step explanations break down complex concepts into smaller, manageable pieces. This approach enables you to grasp each step of the topic thoroughly before moving on to the next, reducing the chances of confusion and promoting deeper understanding. Ultimately, you will gain a comprehensive understanding of the subject matter, leading to improved retention and recall for future exams or homework assignments.</p>
+    </div>
+  </article>
+
+  <article class="feature feature--flip">
+    <div class="f-art f-art--verify" aria-hidden="true">
+      <div class="doc"><i></i><i></i><i class="short"></i><i></i><i class="mid"></i></div>
+      <span class="seal"><app-icon name="check" /></span>
+      <span class="review review--1">Reviewed</span>
+      <span class="review review--2">Verified</span>
+    </div>
+    <div class="f-text">
+      <h2>Written by experts and verified for accuracy</h2>
+      <p>Textbook solutions are written by subject-matter experts and verified for accuracy to provide you with the best quality homework help for challenging problems. To ensure the highest level of accuracy, the verification process involves a multi-step approach that includes multiple rounds of review and feedback before any textbook solution is published.</p>
+    </div>
+  </article>
+
+  <article class="feature">
+    <div class="f-art f-art--shelf" aria-hidden="true">
+      @for (n of [0, 1, 2, 3, 4, 5, 6]; track n) {
+        <span class="spine" [style.--h]="n * 47 + 140" [style.--t]="n % 3"></span>
+      }
+    </div>
+    <div class="f-text">
+      <h2>Millions of solutions and counting</h2>
+      <p>
+        With millions of verified textbook solutions from 14,000 popular textbooks, you can rest assured that our expansive solution library can support you in all of your toughest classes. Our solutions are carefully crafted by expert educators to provide you with accurate and comprehensive support. With our ever-growing library, you can tackle any academic challenge, whether you're stumped on your
+        <button type="button" class="inline" (click)="explore('Biology')">biology homework</button>, or need step-by-step guidance for solving a complex
+        <button type="button" class="inline" (click)="explore('Calculus')">calculus problem</button>. From high school to college and beyond, our textbook solutions have you covered throughout your educational journey.
+      </p>
+    </div>
+  </article>
+</section>
+
+<!-- ============ Explore ============ -->
+<section class="explore" aria-labelledby="explore-title">
+  <h2 id="explore-title">Explore our textbooks by subject</h2>
+  <ul class="areas">
+    @for (a of areas; track a.name) {
+      <li>
+        <button type="button" class="area" (click)="explore(a.topics[0])">
+          <app-icon [name]="a.icon" />
+          <span>{{ a.name }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+</section>

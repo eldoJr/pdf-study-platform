@@ -3,20 +3,37 @@ import { Component, computed, DestroyRef, effect, inject, signal, untracked, vie
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { ChatPanel } from '../chat/chat-panel';
+import { AssistantService } from '../assistant/assistant.service';
+import { Sparkle } from '../assistant/sparkle';
 import { PdfViewer } from '../pdf-viewer/pdf-viewer';
 import { GenerateDialog } from '../study/generate-dialog';
 import { StudyKind } from '../study/models';
-import { pluralise } from '../shared/format';
-import { Icon } from '../shared/icon/icon';
+import { formatBytes, formatDate, pluralise } from '../shared/format';
+import { BRAND_NAME } from '../shared/brand';
+import { Icon, IconName } from '../shared/icon/icon';
 import { DocumentsService, PdfDocument } from './documents.service';
 
-type Pane = 'document' | 'chat';
 
-/** Study view: the PDF on one side, a chat about it on the other. */
+interface Tool {
+  label: string;
+  hint: string;
+  icon: IconName;
+  tone: 'green' | 'amber' | 'sky' | 'violet';
+  /** Opens the create dialog; practice tests go to their own page instead. */
+  kind: StudyKind | null;
+}
+
+const TOOLS: Tool[] = [
+  { label: 'Summary', hint: 'Key ideas by section', icon: 'book', tone: 'green', kind: 'summary' },
+  { label: 'Flashcards', hint: 'Flip and review', icon: 'cards', tone: 'amber', kind: 'flashcards' },
+  { label: 'Quiz', hint: 'Quick self-check', icon: 'quiz', tone: 'sky', kind: 'quiz' },
+  { label: 'Practice test', hint: 'Timed, exam style', icon: 'practiceTest', tone: 'violet', kind: null },
+];
+
+/** Study view: the PDF, study tools, and Ask Lumina for questions about it. */
 @Component({
   selector: 'app-document-page',
-  imports: [RouterLink, PdfViewer, ChatPanel, Icon, GenerateDialog],
+  imports: [RouterLink, PdfViewer, Icon, GenerateDialog, Sparkle],
   templateUrl: './document-page.html',
   styleUrl: './document-page.scss',
 })
@@ -25,7 +42,8 @@ export class DocumentPage {
   private readonly viewer = viewChild(PdfViewer);
   private readonly generate = viewChild(GenerateDialog);
   private readonly route = inject(ActivatedRoute);
-  private openedPage = false;
+  /** The page last jumped to from the address, so the same link is not applied twice. */
+  private openedPage = NaN;
 
   private readonly id = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((p) => Number(p.get('id')))),
@@ -40,10 +58,24 @@ export class DocumentPage {
 
   protected readonly doc = signal<PdfDocument | null>(null);
   protected readonly loadState = signal<'loading' | 'ready' | 'missing' | 'error'>('loading');
-  protected readonly pane = signal<Pane>('document');
   protected readonly actionError = signal<string | null>(null);
   protected readonly pages = computed(() => this.doc()?.page_count ?? 0);
   protected readonly meta = computed(() => (this.pages() ? pluralise(this.pages(), 'page') : ''));
+  protected readonly size = computed(() => formatBytes(this.doc()?.size_bytes ?? 0));
+  protected readonly added = computed(() => (this.doc() ? formatDate(this.doc()!.created_at) : ''));
+  protected readonly fileUrl = computed(() => `/api/documents/${this.doc()?.id}/file`);
+  protected readonly statusLabel = computed(() => {
+    switch (this.doc()?.status) {
+      case 'ready': return 'Ready';
+      case 'processing': return 'Processing';
+      case 'no_text': return 'No text';
+      case 'failed': return 'Failed';
+      default: return 'Not processed';
+    }
+  });
+  protected readonly tools = TOOLS;
+  protected readonly brand = BRAND_NAME;
+  private readonly assistant = inject(AssistantService);
 
   private pollTimer?: ReturnType<typeof setTimeout>;
 
@@ -59,8 +91,9 @@ export class DocumentPage {
     effect(() => {
       const viewer = this.viewer();
       const page = this.requestedPage();
-      if (viewer && Number.isInteger(page) && page > 0 && !this.openedPage) {
-        this.openedPage = true;
+      // Also runs when a citation in Ask Lumina links to another page of this document.
+      if (viewer && Number.isInteger(page) && page > 0 && page !== this.openedPage) {
+        this.openedPage = page;
         untracked(() => viewer.goToPage(page));
       }
     });
@@ -71,9 +104,8 @@ export class DocumentPage {
     if (doc) this.generate()?.open(kind, doc.id);
   }
 
-  protected goToPage(page: number): void {
-    this.pane.set('document'); // on small screens the viewer is hidden while chatting
-    this.viewer()?.goToPage(page); // the viewer waits for itself if it is still hidden
+  protected ask(): void {
+    this.assistant.open.set(true);
   }
 
   protected process(): void {
@@ -97,7 +129,7 @@ export class DocumentPage {
   }
 
   private load(id: number): void {
-    this.openedPage = false;
+    this.openedPage = NaN;
     clearTimeout(this.pollTimer);
     if (!Number.isInteger(id)) {
       this.loadState.set('missing');

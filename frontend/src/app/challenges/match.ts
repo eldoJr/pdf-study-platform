@@ -74,7 +74,10 @@ export class Match {
           this.state.set('missing');
           return;
         }
-        this.best.set(this.readBest(set.id));
+        this.study.matchBest(set.id).subscribe({
+          next: ({ best_ms }) => this.best.set(best_ms),
+          error: () => this.best.set(this.readBest(set.id)),
+        });
         this.deal();
         this.state.set('ready');
       },
@@ -157,11 +160,9 @@ export class Match {
     if (set && (previous === null || total < previous)) {
       this.best.set(total);
       this.newBest.set(previous !== null);
-      try {
-        localStorage.setItem(`match-best-${set.id}`, String(total));
-      } catch {
-        // Storage can be blocked. The score still shows for this round.
-      }
+    }
+    if (set) {
+      this.study.saveMatchResult(set.id, total, this.misses()).subscribe();
     }
     this.announcement.set(`Done in ${this.seconds(total)} seconds with ${this.misses()} misses.`);
   }

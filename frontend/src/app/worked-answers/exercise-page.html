@@ -1,0 +1,148 @@
+@switch (state()) {
+  @case ('loading') {
+    <p class="note" role="status">Loading…</p>
+  }
+  @case ('missing') {
+    <div class="note" role="alert">
+      <h1>Textbook not found</h1>
+      <a class="btn btn--primary btn--sm" routerLink="/worked-answers">Browse textbooks</a>
+    </div>
+  }
+  @case ('error') {
+    <div class="note" role="alert">
+      <p>We could not load this exercise.</p>
+      <a class="btn btn--outline btn--sm" routerLink="/worked-answers">Back to worked answers</a>
+    </div>
+  }
+  @case ('ready') {
+    @if (found(); as f) {
+      @if (item(); as it) {
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <ol>
+            <li><a routerLink="/worked-answers">Worked answers</a></li>
+            <li><a [routerLink]="['/worked-answers', slug()]">{{ f.book.title }}</a></li>
+            <li aria-current="page">Exercise {{ it.section.number }}-{{ it.exercise.number }}</li>
+          </ol>
+        </nav>
+
+        <div class="layout">
+          <article class="main" aria-labelledby="ex-title">
+            <header class="ex-head">
+              <p class="where">Chapter {{ it.chapter.number }} · Section {{ it.section.number }} · {{ it.section.title }}</p>
+              <div class="title-row">
+                <h1 id="ex-title">Exercise {{ it.section.number }}-{{ it.exercise.number }}</h1>
+                @if (it.exercise.verified) {
+                  <span class="badge badge--ok"><app-icon name="check" /> Expert-verified</span>
+                } @else {
+                  <span class="badge">Practice problem</span>
+                }
+              </div>
+            </header>
+
+            <section class="problem" aria-label="Problem">
+              <p class="label">Problem</p>
+              <p class="problem-text">{{ it.exercise.problem }}</p>
+            </section>
+
+            <section class="solution" aria-labelledby="sol-title">
+              <div class="sol-head">
+                <h2 id="sol-title">Step-by-step solution</h2>
+                @if (!allShown() || !resultShown()) {
+                  <button type="button" class="link" (click)="showAll()">Show all steps</button>
+                }
+              </div>
+              <ol class="steps">
+                @for (s of it.exercise.steps; track $index; let i = $index) {
+                  @if (i < shown()) {
+                    <li class="step" [class.step--last]="i === shown() - 1">
+                      <span class="step-num" aria-hidden="true">{{ i + 1 }}</span>
+                      <div class="step-body">
+                        <p class="step-label">Step {{ i + 1 }} of {{ it.exercise.steps.length }}</p>
+                        <h3>{{ s.title }}</h3>
+                        <p class="step-text">{{ s.text }}</p>
+                        @if (s.math) {
+                          <p class="math">{{ s.math }}</p>
+                        }
+                      </div>
+                    </li>
+                  }
+                }
+              </ol>
+
+              @if (!allShown()) {
+                <div class="reveal">
+                  <p>Try the next step yourself, then check it.</p>
+                  <button type="button" class="btn btn--primary btn--sm" (click)="showNext()">Show step {{ shown() + 1 }} <app-icon name="arrow" /></button>
+                </div>
+              } @else if (!resultShown()) {
+                <div class="reveal">
+                  <p>Work out the final answer, then compare.</p>
+                  <button type="button" class="btn btn--primary btn--sm" (click)="resultShown.set(true)">Show result</button>
+                </div>
+              } @else {
+                <div class="result" role="status">
+                  <span class="result-icon"><app-icon name="check" /></span>
+                  <div>
+                    <p class="label">Result</p>
+                    <p class="math math--result">{{ it.exercise.result }}</p>
+                  </div>
+                </div>
+                <div class="feedback">
+                  @if (helpful()) {
+                    <p class="thanks">Thanks for the feedback.</p>
+                  } @else {
+                    <p>Was this solution helpful?</p>
+                    <div class="fb-btns">
+                      <button type="button" (click)="rate('yes')"><app-icon name="check" /> Yes</button>
+                      <button type="button" (click)="rate('no')"><app-icon name="close" /> No</button>
+                    </div>
+                  }
+                </div>
+              }
+            </section>
+
+            <nav class="pager" aria-label="More exercises">
+              @if (prev(); as p) {
+                <a class="pg" [routerLink]="['/worked-answers', slug(), p.exercise.id]">
+                  <app-icon name="back" />
+                  <span><small>Previous</small> Exercise {{ p.section.number }}-{{ p.exercise.number }}</span>
+                </a>
+              } @else { <span></span> }
+              @if (next(); as n) {
+                <a class="pg pg--next" [routerLink]="['/worked-answers', slug(), n.exercise.id]">
+                  <span><small>Next</small> Exercise {{ n.section.number }}-{{ n.exercise.number }}</span>
+                  <app-icon name="arrow" />
+                </a>
+              }
+            </nav>
+          </article>
+
+          <aside class="side" aria-label="This textbook">
+            <a class="book-link" [routerLink]="['/worked-answers', slug()]">
+              <span class="bl-title">{{ f.book.title }}</span>
+              <span class="bl-meta">{{ f.book.edition }} · {{ f.book.authors }}</span>
+            </a>
+            <p class="side-label">In section {{ it.section.number }}</p>
+            <ul class="side-list">
+              @for (e of siblings(); track e.id) {
+                <li>
+                  <a [routerLink]="['/worked-answers', slug(), e.id]" [attr.aria-current]="e.id === it.exercise.id ? 'page' : null">
+                    <span class="sl-num">{{ e.number }}</span>
+                    <span class="sl-text">{{ e.problem }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </aside>
+        </div>
+        <p class="visually-hidden" role="status" aria-live="polite">{{ announcement() }}</p>
+      } @else {
+        <div class="note" role="alert">
+          <h1>Exercise not found</h1>
+          <p>It may have moved. Pick an exercise from the textbook.</p>
+          <a class="btn btn--primary btn--sm" [routerLink]="['/worked-answers', slug()]">Back to {{ f.book.title }}</a>
+        </div>
+      }
+    }
+  }
+}

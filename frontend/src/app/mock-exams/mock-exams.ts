@@ -1,20 +1,24 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, OnInit, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { catchError, concatMap, EMPTY, forkJoin, from, tap } from 'rxjs';
+import { Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { catchError, concatMap, EMPTY, forkJoin, from, map, Observable, tap } from 'rxjs';
 import { DocumentsService, MAX_UPLOAD_BYTES, PdfDocument } from '../documents/documents.service';
 import { formatDate } from '../shared/format';
 import { Icon } from '../shared/icon/icon';
-import { QuizDetail } from '../study/models';
+import { FlashcardSet } from '../study/models';
 import { StudyService } from '../study/study.service';
+import { Bank, bankFromQuizzes, bankFromSets, Source } from './bank';
 import { CustomizeDialog } from './customize-dialog';
 import { ExamRecord, ExamSettings, loadExamHistory } from './history';
+import { textToPdf } from './text-to-pdf';
 
-const MAX_DOCUMENTS = 5;
+const MAX_PICK = 5;
 /** The most questions the server writes per document. The bank is generated at the maximum. */
 const BANK_PER_DOCUMENT = 20;
+const MIN_PASTE = 200;
+const MAX_PASTE = 50_000;
 
-/** Practice tests: pick (or upload) documents, generate a question bank, customize, take it. */
+/** Practice tests: choose or add materials, generate a question bank, customize, take it. */
 @Component({
   selector: 'app-mock-exams',
   imports: [RouterLink, Icon, CustomizeDialog],
@@ -24,66 +28,166 @@ const BANK_PER_DOCUMENT = 20;
 export class MockExams implements OnInit {
   private readonly study = inject(StudyService);
   protected readonly docs = inject(DocumentsService);
+  private readonly route = inject(ActivatedRoute);
   private readonly dialog = viewChild.required(CustomizeDialog);
+  private readonly fileInput = viewChild.required<ElementRef<HTMLInputElement>>('file');
+  private readonly pasteDialog = viewChild.required<ElementRef<HTMLDialogElement>>('pasteDlg');
+  private readonly driveDialog = viewChild.required<ElementRef<HTMLDialogElement>>('driveDlg');
+  private readonly list = viewChild<ElementRef<HTMLElement>>('list');
 
-  protected readonly query = signal('');
-  protected readonly selected = signal<ReadonlySet<number>>(new Set());
-  protected readonly maxDocuments = MAX_DOCUMENTS;
-  protected readonly recent = signal<ExamRecord[]>([]);
+  protected readonly maxPick = MAX_PICK;
+  protected readonly minPaste = MIN_PASTE;
+  protected readonly maxPaste = MAX_PASTE;
   protected readonly date = formatDate;
+  protected readonly tab = signal<Source>('docs');
+  protected readonly query = signal('');
+  protected readonly recent = signal<ExamRecord[]>([]);
 
-  // ---- upload ----
+  // ---- materials ----
+  protected readonly sets = signal<FlashcardSet[]>([]);
+  protected readonly setsState = signal<'loading' | 'ready' | 'error'>('loading');
+  protected readonly pickedDocs = signal<ReadonlySet<number>>(new Set());
+  protected readonly pickedSets = signal<ReadonlySet<number>>(new Set());
+
+  protected readonly visibleDocs = computed(() => this.filter(this.docs.documents(), (d) => d.title));
+  protected readonly visibleSets = computed(() => this.filter(this.sets(), (s) => `${s.title} ${s.document_title}`));
+  protected readonly chosenDocs = computed(() => this.docs.documents().filter((d) => d.status === 'ready' && this.pickedDocs().has(d.id)));
+  protected readonly chosenSets = computed(() => this.sets().filter((s) => this.pickedSets().has(s.id)));
+  protected readonly chosen = computed(() =>
+    this.tab() === 'docs' ? this.chosenDocs().map((d) => ({ id: d.id, title: d.title })) : this.chosenSets().map((s) => ({ id: s.id, title: s.title })),
+  );
+
+  // ---- upload and paste ----
   protected readonly uploading = signal<{ name: string; percent: number } | null>(null);
   protected readonly uploadError = signal<string | null>(null);
   protected readonly dragging = signal(false);
+  protected readonly pasteTitle = signal('');
+  protected readonly pasteText = signal('');
+  protected readonly pasteError = signal<string | null>(null);
+  protected readonly pasteBusy = signal(false);
 
   // ---- generate / customize ----
-  protected readonly bank = signal<QuizDetail[]>([]);
+  protected readonly bank = signal<Bank | null>(null);
   protected readonly phase = signal<'generating' | 'ready' | 'error'>('generating');
   protected readonly genError = signal<string | null>(null);
   protected readonly pending = signal<string[]>([]);
   protected readonly initial = signal<ExamSettings | null>(null);
-  private lastRequest: (() => void) | null = null;
-
-  protected readonly visible = computed(() => {
-    const q = this.query().trim().toLowerCase();
-    return this.docs.documents().filter((d) => !q || d.title.toLowerCase().includes(q));
-  });
-  protected readonly chosen = computed(() => this.docs.documents().filter((d) => this.selected().has(d.id)));
-  protected readonly atLimit = computed(() => this.selected().size >= MAX_DOCUMENTS);
+  private lastRun: (() => void) | null = null;
 
   ngOnInit(): void {
+    // Coming from a document page (?doc=12): start with that document selected.
+    const doc = Number(this.route.snapshot.queryParamMap.get('doc'));
+    if (Number.isInteger(doc) && doc > 0) this.pickedDocs.set(new Set([doc]));
     this.docs.load();
+    this.loadSets();
     this.recent.set(loadExamHistory().slice(0, 5));
-  }
-
-  // ---- selection ----
-  protected isSelected(d: PdfDocument): boolean {
-    return this.selected().has(d.id);
-  }
-
-  protected canPick(d: PdfDocument): boolean {
-    return d.status === 'ready' && (this.isSelected(d) || !this.atLimit());
-  }
-
-  protected toggle(d: PdfDocument): void {
-    if (!this.canPick(d)) return;
-    this.selected.update((current) => {
-      const next = new Set(current);
-      if (!next.delete(d.id)) next.add(d.id);
-      return next;
+    this.study.practiceTests(5).subscribe({
+      next: (records) => {
+        if (records.length) {
+          this.recent.set(
+            records.map((r) => ({
+              source: r.source as Source,
+              ids: r.ids,
+              title: r.title,
+              titles: r.titles,
+              settings: r.settings as ExamSettings,
+              questions: r.questions,
+              score: r.score,
+              percent: r.percent,
+              seconds: r.seconds,
+              at: r.taken_at,
+            })),
+          );
+        }
+      },
     });
   }
 
-  protected clear(): void {
-    this.selected.set(new Set());
+  protected loadSets(): void {
+    this.setsState.set('loading');
+    this.study.flashcardSets().subscribe({
+      next: (sets) => {
+        this.sets.set(sets);
+        this.setsState.set('ready');
+      },
+      error: () => this.setsState.set('error'),
+    });
   }
 
-  protected statusLabel(d: PdfDocument): string {
-    if (d.status === 'ready') return d.page_count ? `${d.page_count} pages` : 'Ready';
-    if (d.status === 'processing') return 'Processing…';
+  private filter<T>(list: T[], text: (item: T) => string): T[] {
+    const q = this.query().trim().toLowerCase();
+    return q ? list.filter((item) => text(item).toLowerCase().includes(q)) : list;
+  }
+
+  // ---- source options ----
+  protected chooseFiles(): void {
+    this.fileInput().nativeElement.click();
+  }
+
+  protected showSets(): void {
+    this.tab.set('sets');
+    this.query.set('');
+    this.list()?.nativeElement.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  protected openPaste(): void {
+    this.pasteError.set(null);
+    this.pasteDialog().nativeElement.showModal();
+  }
+
+  protected closePaste(): void {
+    if (!this.pasteBusy()) this.pasteDialog().nativeElement.close();
+  }
+
+  protected openDrive(): void {
+    this.driveDialog().nativeElement.showModal();
+  }
+
+  protected closeDrive(): void {
+    this.driveDialog().nativeElement.close();
+  }
+
+  // ---- selection ----
+  protected setTab(tab: Source): void {
+    this.tab.set(tab);
+    this.query.set('');
+  }
+
+  protected docPickable(d: PdfDocument): boolean {
+    return d.status === 'ready' && (this.pickedDocs().has(d.id) || this.pickedDocs().size < MAX_PICK);
+  }
+
+  protected setPickable(s: FlashcardSet): boolean {
+    return s.total > 0 && (this.pickedSets().has(s.id) || this.pickedSets().size < MAX_PICK);
+  }
+
+  protected toggleDoc(d: PdfDocument): void {
+    if (this.docPickable(d)) this.pickedDocs.update((p) => this.flip(p, d.id));
+  }
+
+  protected toggleSet(s: FlashcardSet): void {
+    if (this.setPickable(s)) this.pickedSets.update((p) => this.flip(p, s.id));
+  }
+
+  protected remove(id: number): void {
+    (this.tab() === 'docs' ? this.pickedDocs : this.pickedSets).update((p) => this.flip(p, id));
+  }
+
+  protected clear(): void {
+    (this.tab() === 'docs' ? this.pickedDocs : this.pickedSets).set(new Set());
+  }
+
+  private flip(set: ReadonlySet<number>, id: number): Set<number> {
+    const next = new Set(set);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  }
+
+  protected docMeta(d: PdfDocument): string {
+    if (d.status === 'processing') return d.progress_total ? `Reading pages ${d.progress_done ?? 0} of ${d.progress_total}…` : 'Processing…';
     if (d.status === 'no_text') return 'No readable text';
-    return 'Failed to process';
+    if (d.status === 'failed') return 'Failed to process';
+    return [d.page_count ? `${d.page_count} pages` : null, `Added ${this.date(d.created_at)}`].filter(Boolean).join(' · ');
   }
 
   // ---- upload ----
@@ -111,49 +215,88 @@ export class MockExams implements OnInit {
 
   private upload(files: File[]): void {
     this.uploadError.set(null);
-    const ok = files.filter((f) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf');
-    if (ok.length < files.length) this.uploadError.set('Only PDF files can be uploaded.');
-    const tooBig = ok.find((f) => f.size > MAX_UPLOAD_BYTES);
+    const pdfs = files.filter((f) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf');
+    if (pdfs.length < files.length) this.uploadError.set('Only PDF files can be uploaded.');
+    const tooBig = pdfs.find((f) => f.size > MAX_UPLOAD_BYTES);
     if (tooBig) {
       this.uploadError.set(`${tooBig.name} is larger than ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB.`);
       return;
     }
-    from(ok)
-      .pipe(
-        concatMap((file) =>
-          this.docs.upload(file).pipe(
-            tap((e) => this.uploading.set(e.kind === 'progress' ? { name: file.name, percent: e.percent } : null)),
-            catchError((err: HttpErrorResponse) => {
-              this.uploading.set(null);
-              this.uploadError.set(typeof err.error?.detail === 'string' ? err.error.detail : `We could not upload ${file.name}.`);
-              return EMPTY;
-            }),
-          ),
-        ),
-      )
+    if (!pdfs.length) return;
+    this.tab.set('docs');
+    from(pdfs)
+      .pipe(concatMap((file) => this.send(file)))
       .subscribe({ complete: () => this.uploading.set(null) });
+  }
+
+  private send(file: File): Observable<unknown> {
+    return this.docs.upload(file).pipe(
+      tap((e) => this.uploading.set(e.kind === 'progress' ? { name: file.name, percent: e.percent } : null)),
+      catchError((err: HttpErrorResponse) => {
+        this.uploading.set(null);
+        this.uploadError.set(typeof err.error?.detail === 'string' ? err.error.detail : `We could not upload ${file.name}.`);
+        return EMPTY;
+      }),
+    );
+  }
+
+  // ---- paste text ----
+  protected savePaste(): void {
+    const title = this.pasteTitle().trim() || 'Pasted notes';
+    const text = this.pasteText().trim();
+    if (text.length < MIN_PASTE) {
+      this.pasteError.set(`Paste at least ${MIN_PASTE} characters so there is enough to write questions from.`);
+      return;
+    }
+    this.pasteBusy.set(true);
+    this.pasteError.set(null);
+    const file = new File([textToPdf(title, text)], `${title.replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 80)}.pdf`, { type: 'application/pdf' });
+    this.docs.upload(file).subscribe({
+      next: (e) => {
+        if (e.kind !== 'done') return;
+        this.pasteBusy.set(false);
+        this.pasteDialog().nativeElement.close();
+        this.pasteTitle.set('');
+        this.pasteText.set('');
+        this.tab.set('docs');
+      },
+      error: (err: HttpErrorResponse) => {
+        this.pasteBusy.set(false);
+        this.pasteError.set(typeof err.error?.detail === 'string' ? err.error.detail : 'We could not save your text. Please try again.');
+      },
+    });
   }
 
   // ---- generate ----
   protected generate(): void {
-    const chosen = this.chosen();
-    if (!chosen.length) return;
     this.initial.set(null);
-    this.run(chosen.map((d) => d.title), () =>
-      forkJoin(chosen.map((d) => this.study.createQuiz(d.id, { count: BANK_PER_DOCUMENT }))),
-    );
+    if (this.tab() === 'docs') {
+      const docs = this.chosenDocs();
+      if (!docs.length) return;
+      this.run(docs.map((d) => d.title), () =>
+        forkJoin(docs.map((d) => this.study.createQuiz(d.id, { count: BANK_PER_DOCUMENT }))).pipe(map(bankFromQuizzes)),
+      );
+    } else {
+      const sets = this.chosenSets();
+      if (!sets.length) return;
+      this.run(sets.map((s) => s.title), () => forkJoin(sets.map((s) => this.study.flashcardSet(s.id))).pipe(map(bankFromSets)));
+    }
   }
 
   /** Reopen the customize step for a test taken before, with the settings used then. */
   protected reopen(r: ExamRecord): void {
     this.initial.set(r.settings);
-    this.run(r.documents, () => forkJoin(r.ids.map((id) => this.study.quiz(id))));
+    this.run(r.titles, () =>
+      r.source === 'sets'
+        ? forkJoin(r.ids.map((id) => this.study.flashcardSet(id))).pipe(map(bankFromSets))
+        : forkJoin(r.ids.map((id) => this.study.quiz(id))).pipe(map(bankFromQuizzes)),
+    );
   }
 
-  private run(names: string[], request: () => ReturnType<typeof forkJoin<QuizDetail[]>>): void {
-    this.lastRequest = () => this.run(names, request);
+  private run(names: string[], request: () => Observable<Bank>): void {
+    this.lastRun = () => this.run(names, request);
     this.pending.set(names);
-    this.bank.set([]);
+    this.bank.set(null);
     this.genError.set(null);
     this.phase.set('generating');
     this.dialog().open();
@@ -170,7 +313,7 @@ export class MockExams implements OnInit {
   }
 
   protected retry(): void {
-    this.lastRequest?.();
+    this.lastRun?.();
   }
 
   protected level(percent: number): 'low' | 'mid' | 'high' {
