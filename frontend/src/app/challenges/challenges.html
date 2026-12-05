@@ -30,14 +30,16 @@
           }
         </select>
       </div>
-      @if (!playable()) {
-        <p class="warn" role="status"><app-icon name="alert" /> This set has fewer than 3 cards. Pick a bigger set to play.</p>
+      @if (!canPlay('blitz')) {
+        <p class="warn" role="status"><app-icon name="alert" /> This set has too few cards to play. Pick a bigger set.</p>
+      } @else if (!canPlay('speed')) {
+        <p class="warn" role="status"><app-icon name="alert" /> Some games need more cards. Speed run needs at least 4.</p>
       }
 
       <h2 class="section-title">Choose a new activity</h2>
       <ul class="games">
         <!-- Match: playable -->
-        <li class="game" [class.game--off]="!playable()">
+        <li class="game" [class.game--off]="!canPlay('match')">
           <h3>Match</h3>
           <p>Match every term with its definition as fast as you can.</p>
           <div class="art art--match" aria-hidden="true">
@@ -54,14 +56,14 @@
             </svg>
           </div>
           @if (chosen(); as set) {
-            @if (playable()) {
+            @if (canPlay('match')) {
               <a class="stretch" [routerLink]="['/challenges/match', set.id]" aria-label="Play Match"></a>
             }
           }
           <span class="badge badge--play">Play</span>
         </li>
 
-        <li class="game game--soon">
+        <li class="game" [class.game--off]="!canPlay('speed')">
           <h3>Speed run</h3>
           <p>Race the clock through your cards and build a streak.</p>
           <div class="art" aria-hidden="true">
@@ -72,10 +74,19 @@
               <path d="M104 40 88 60h11l-3 16 16-21h-11z" fill="#fbbf24" />
             </svg>
           </div>
-          <span class="badge">Soon</span>
+          @if (chosen(); as set) {
+            @if (canPlay('speed')) {
+              <a class="stretch" [routerLink]="['/challenges/speed', set.id]" aria-label="Play Speed run"></a>
+            }
+          }
+          @if (canPlay('speed')) {
+            <span class="badge badge--play">Play</span>
+          } @else {
+            <span class="badge">4+ cards</span>
+          }
         </li>
 
-        <li class="game game--soon">
+        <li class="game" [class.game--off]="!canPlay('memory')">
           <h3>Memory</h3>
           <p>Flip tiles to find each term and definition pair.</p>
           <div class="art" aria-hidden="true">
@@ -88,10 +99,19 @@
               <path d="m164 21 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#fbbf24" />
             </svg>
           </div>
-          <span class="badge">Soon</span>
+          @if (chosen(); as set) {
+            @if (canPlay('memory')) {
+              <a class="stretch" [routerLink]="['/challenges/memory', set.id]" aria-label="Play Memory"></a>
+            }
+          }
+          @if (canPlay('memory')) {
+            <span class="badge badge--play">Play</span>
+          } @else {
+            <span class="badge">3+ cards</span>
+          }
         </li>
 
-        <li class="game game--soon">
+        <li class="game" [class.game--off]="!canPlay('blitz')">
           <h3>Blitz</h3>
           <p>Quick-fire true or false before the time runs out.</p>
           <div class="art" aria-hidden="true">
@@ -101,7 +121,16 @@
               <circle cx="140" cy="56" r="30" fill="#f43f5e" /><path d="m128 44 24 24M152 44l-24 24" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" />
             </svg>
           </div>
-          <span class="badge">Soon</span>
+          @if (chosen(); as set) {
+            @if (canPlay('blitz')) {
+              <a class="stretch" [routerLink]="['/challenges/blitz', set.id]" aria-label="Play Blitz"></a>
+            }
+          }
+          @if (canPlay('blitz')) {
+            <span class="badge badge--play">Play</span>
+          } @else {
+            <span class="badge">2+ cards</span>
+          }
         </li>
       </ul>
     }

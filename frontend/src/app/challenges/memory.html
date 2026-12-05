@@ -1,0 +1,81 @@
+@switch (state()) {
+  @case ('loading') { <p class="note" role="status">Loading your cards…</p> }
+  @case ('missing') {
+    <div class="note" role="alert">
+      <h1>This set can't be played</h1>
+      <p>It was deleted, or it has fewer than 3 cards.</p>
+      <a class="btn btn--primary btn--sm" routerLink="/challenges">Back to challenges</a>
+    </div>
+  }
+  @case ('error') {
+    <div class="note" role="alert">
+      <p>We could not load this set.</p>
+      <button type="button" class="btn btn--outline btn--sm" (click)="load()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    @if (set(); as s) {
+      <header class="top">
+        <a class="back" routerLink="/challenges"><app-icon name="back" /> Challenges</a>
+        <div class="stats" aria-hidden="true">
+          <span class="stat"><strong>{{ seconds(elapsed()) }}s</strong></span>
+          <span class="stat"><strong>{{ found().size }}</strong> / {{ pairs() }} pairs</span>
+          <span class="stat"><strong>{{ turns() }}</strong> turns</span>
+        </div>
+      </header>
+      <div class="head">
+        <h1>Memory</h1>
+        <p class="meta">{{ s.title }}. Flip two tiles to find a term and its definition.</p>
+      </div>
+
+      @if (done()) {
+        <section class="done" aria-labelledby="mm-done">
+          <span class="done-icon"><app-icon name="check" /></span>
+          <h2 id="mm-done">{{ seconds(elapsed()) }} seconds</h2>
+          <p>All {{ pairs() }} pairs found in {{ turns() }} turns.</p>
+          <ul class="results">
+            @if (best(); as b) {
+              @if (b.best_ms !== null) {
+                <li><span>Best time</span><strong>{{ seconds(b.best_ms) }}s</strong></li>
+                <li><span>Fewest flips</span><strong>{{ b.best_moves }}</strong></li>
+              }
+            }
+          </ul>
+          @if (newBest()) { <p class="record">New best time!</p> }
+          @if (saveFailed()) { <p class="save-bad">This round could not be saved.</p> }
+          <div class="done-actions">
+            <button type="button" class="btn btn--primary btn--sm" (click)="reset()"><app-icon name="refresh" /> Play again</button>
+            <a class="btn btn--outline btn--sm" routerLink="/challenges">Back to challenges</a>
+          </div>
+        </section>
+      } @else {
+        <ul class="board" aria-label="Tiles">
+          @for (t of tiles(); track t.key; let i = $index) {
+            <li>
+              <button
+                type="button"
+                class="tile"
+                [class.up]="isUp(t)"
+                [class.found]="found().has(t.pair)"
+                [class.miss]="miss() && up().includes(t.key)"
+                [attr.aria-label]="isUp(t) ? (t.kind === 'term' ? 'Term: ' : 'Definition: ') + t.text : 'Tile ' + (i + 1) + ', face down'"
+                [attr.aria-disabled]="isUp(t) ? 'true' : null"
+                (click)="flip(t)"
+              >
+                <span class="face face--back" aria-hidden="true"><app-icon name="cards" /></span>
+                <span class="face face--front" aria-hidden="true">
+                  <span class="kind">{{ t.kind === 'term' ? 'Term' : 'Definition' }}</span>
+                  <span class="text">{{ t.text }}</span>
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+        @if (best(); as b) {
+          @if (b.best_ms !== null) { <p class="tip">Your best: {{ seconds(b.best_ms) }}s with {{ b.best_moves }} flips.</p> }
+        }
+      }
+      <p class="visually-hidden" role="status" aria-live="polite">{{ announcement() }}</p>
+    }
+  }
+}

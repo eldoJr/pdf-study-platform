@@ -105,6 +105,26 @@ class MatchResult(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
+class ChallengeResult(Base):
+    """One finished round of Speed run, Memory or Blitz on a flashcard set."""
+
+    __tablename__ = "challenge_results"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    set_id: Mapped[int] = mapped_column(ForeignKey("flashcard_sets.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # 'speed', 'memory' or 'blitz'
+    game: Mapped[str] = mapped_column(String(10), index=True)
+    # Correct answers (Speed run, Blitz) or pairs found (Memory)
+    score: Mapped[int] = mapped_column(Integer)
+    # Longest run of correct answers (Speed run, Blitz); 0 for Memory
+    streak: Mapped[int] = mapped_column(Integer, default=0)
+    # Flips for Memory; answers given for Speed run and Blitz
+    moves: Mapped[int] = mapped_column(Integer, default=0)
+    elapsed_ms: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class PracticeTestRecord(Base):
     """One completed practice test, persisted so history works across devices."""
 

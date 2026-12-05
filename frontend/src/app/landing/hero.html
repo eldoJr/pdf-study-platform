@@ -19,76 +19,122 @@
   </div>
 
   <div class="container stage rise" style="--i: 4">
-    <!-- Decorative product preview; the label describes it for assistive technology. -->
+    <!-- Decorative product preview, drawn like the real app; the label describes it for assistive technology. -->
     <div
       class="app"
       role="img"
-      aria-label="Preview of the study workspace: your library on the left, a PDF page with a highlighted passage in the middle, and a chat on the right that answers a question about mitochondria and cites page 14."
+      aria-label="Preview of Lumina: a sidebar with your library, flashcards, quizzes, challenges and practice tests; a PDF open on page 14 with study tools above it; and the Ask Lumina window answering a question about mitochondria with a link to page 14."
     >
-      <aside class="side">
-        <p class="side-brand"><app-logo /> Lumina</p>
-        <ul class="side-nav">
-          <li><app-icon name="chart" /> Dashboard</li>
-          <li class="on"><app-icon name="folder" /> Documents</li>
-          <li><app-icon name="layers" /> Flashcards</li>
-          <li><app-icon name="file" /> Summaries</li>
-          <li><app-icon name="quiz" /> Quizzes</li>
-        </ul>
-        <p class="side-label">Recent</p>
-        <ul class="side-docs">
-          <li class="on">Cell Biology – Ch. 4</li>
-          <li>Macroeconomics</li>
-        </ul>
-      </aside>
-
-      <div class="viewer">
-        <div class="toolbar">
-          <span class="file"><app-icon name="file" /> Cell Biology – Chapter 4.pdf</span>
-          <span class="pager">14 / 32</span>
-        </div>
-        <div class="sheet">
-          <p class="sheet-title">4.2 The mitochondrion</p>
-          <p>
-            The mitochondrion is a double-membrane organelle found in most eukaryotic cells. Its
-            outer membrane is smooth, while the inner membrane folds inward to form cristae.
-          </p>
-          <p>
-            <mark>Most of the cell’s ATP is produced here, through oxidative phosphorylation across
-            the inner membrane.</mark>
-            The folds increase the surface area available for this process.
-          </p>
-          <p>
-            Cells with high energy demands, such as muscle cells, contain far more mitochondria than
-            cells that are less active.
-          </p>
-        </div>
+      <!-- Top bar -->
+      <div class="bar">
+        <span class="bar-menu"><app-icon name="menu" /></span>
+        <span class="bar-brand"><app-logo /> Lumina</span>
+        <span class="bar-search"><app-icon name="search" /> Search your documents</span>
+        <span class="bar-plus"><app-icon name="plus" /></span>
+        <span class="bar-avatar">AK</span>
       </div>
 
-      <div class="chat">
-        <p class="chat-head"><app-icon name="message" /> Chat</p>
-        <p class="bubble user">What does the mitochondrion do?</p>
-        <p class="bubble ai">
-          It produces most of the cell’s ATP through oxidative phosphorylation across the inner
-          membrane.
-          <span class="cite"><app-icon name="link" /> Page 14</span>
-        </p>
-        <div class="chips"><span>Make flashcards</span><span>Quiz me</span></div>
-        <div class="input"><span>Ask a follow-up…</span><span class="send"><app-icon name="arrow" /></span></div>
+      <div class="body">
+        <!-- Sidebar -->
+        <aside class="side">
+          <ul class="nav">
+            <li><app-icon name="home" /> Home</li>
+          </ul>
+          <p class="side-label">Start here</p>
+          <ul class="nav">
+            <li class="on"><app-icon name="library" /> Your library</li>
+            <li><app-icon name="cards" /> Flashcards</li>
+            <li><app-icon name="quiz" /> Quizzes</li>
+            <li><app-icon name="file" /> Summaries</li>
+            <li><app-icon name="games" /> Challenges</li>
+            <li><app-icon name="practiceTest" /> Practice tests</li>
+          </ul>
+          <p class="side-label">Your folders</p>
+          <ul class="nav">
+            <li><app-icon name="folder" /> Biology 101</li>
+            <li><app-icon name="folder" /> Economics</li>
+          </ul>
+        </aside>
+
+        <!-- Document page -->
+        <div class="main">
+          <span class="wm" aria-hidden="true"></span>
+          <div class="doc-head">
+            <span class="sq"><app-icon name="back" /></span>
+            <span class="thumb"><span>PDF</span></span>
+            <span class="doc-title">
+              <strong>Cell Biology – Chapter 4</strong>
+              <small><i class="dot"></i> Ready · 32 pages · 2.4 MB</small>
+            </span>
+            <span class="ask">Ask Lumina <app-sparkle /></span>
+          </div>
+          <ul class="tools">
+            <li><span class="ti ti--green"><app-icon name="book" /></span><span><b>Summary</b><small>Key ideas by section</small></span></li>
+            <li><span class="ti ti--amber"><app-icon name="cards" /></span><span><b>Flashcards</b><small>Flip and review</small></span></li>
+            <li><span class="ti ti--sky"><app-icon name="quiz" /></span><span><b>Quiz</b><small>Quick self-check</small></span></li>
+            <li><span class="ti ti--violet"><app-icon name="practiceTest" /></span><span><b>Practice test</b><small>Timed, exam style</small></span></li>
+          </ul>
+          <div class="viewer">
+            <div class="pv-bar">
+              <span class="pv-group"><app-icon name="back" /> <b>14</b> of 32 <app-icon name="arrow" /></span>
+              <span class="pv-group">− <b>100%</b> +</span>
+            </div>
+            <div class="sheet">
+              <p class="sheet-title">4.2 The mitochondrion</p>
+              <p>
+                The mitochondrion is a double-membrane organelle found in most eukaryotic cells. Its
+                outer membrane is smooth, while the inner membrane folds inward to form cristae.
+              </p>
+              <p>
+                <mark>Most of the cell’s ATP is produced here, through oxidative phosphorylation across
+                the inner membrane.</mark>
+                The folds increase the surface area available for this process.
+              </p>
+              <p>Cells with high energy demands, such as muscle cells, contain far more mitochondria.</p>
+            </div>
+          </div>
+
+          <!-- The floating Ask Lumina window -->
+          <div class="win">
+            <div class="win-bar">
+              <app-icon name="panel" />
+              <span class="ctx"><app-icon name="file" /> Cell Biology – Ch. 4</span>
+              <span class="grow"></span>
+              <app-icon name="expand" />
+              <app-icon name="chevron" />
+            </div>
+            <div class="win-log">
+              <p class="b b--user">What does the mitochondrion do?</p>
+              <div class="b-row">
+                <span class="av"><app-sparkle /></span>
+                <p class="b b--ai">It makes most of the cell’s ATP, through oxidative phosphorylation across the inner membrane. <span class="cite">p. 14</span></p>
+              </div>
+            </div>
+            <div class="win-composer">
+              <span>Ask your study question here</span>
+              <span class="round"><app-icon name="plus" /></span>
+              <span class="round round--send"><app-icon name="arrowUp" /></span>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
+    <!-- Floating accents: a flashcard deck and a challenge result, as they look in the app -->
     <div class="float float--card" aria-hidden="true">
-      <span class="float-tag"><app-icon name="layers" /> Flashcard</span>
-      <strong>Cristae</strong>
-      <span>Folds of the inner membrane that increase its surface area.</span>
+      <span class="deck"></span>
+      <div class="flash">
+        <span class="flash-top"><span class="tag">Question</span><span class="n">3 / 24</span></span>
+        <strong>What are cristae?</strong>
+        <span class="segs"><i class="k"></i><i class="k"></i><i class="now"></i><i></i><i></i><i></i></span>
+      </div>
     </div>
-    <div class="float float--quiz" aria-hidden="true">
-      <span class="float-ok"><app-icon name="check" /></span>
-      <span><strong>Quiz complete</strong><br />9 of 10 correct</span>
+    <div class="float float--streak" aria-hidden="true">
+      <span class="ring"><svg viewBox="0 0 36 36"><circle class="t" cx="18" cy="18" r="15" pathLength="100" /><circle class="v" cx="18" cy="18" r="15" pathLength="100" /></svg><b>92%</b></span>
+      <span><strong>Practice test</strong><br />🔥 12 streak in Speed run</span>
     </div>
   </div>
 </section>
-
 <section class="formats" aria-label="Supported documents">
   <div class="container">
     <p>Works with the documents you already study from</p>

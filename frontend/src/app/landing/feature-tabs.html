@@ -4,7 +4,7 @@
       <span class="eyebrow">Study tools</span>
       <h2 class="section-title" id="features-title">How do you want to study?</h2>
       <p class="section-lead">
-        One upload gives you four ways to learn the same material. Pick the one that fits where you
+        One upload gives you six ways to learn the same material. Pick the one that fits where you
         are with your revision.
       </p>
     </div>
@@ -45,72 +45,117 @@
         <!-- Decorative example of the feature, described for assistive technology. -->
         @switch (current().id) {
           @case ('chat') {
-            <div class="mock" role="img" aria-label="Example chat about a macroeconomics PDF: asked what caused the financial crisis before the Revolution, the answer cites pages 3 and 5 and shows the source passage.">
-              <div class="mock-bar"><span><app-icon name="file" /> Macroeconomics.pdf</span><span class="badge">Chat</span></div>
+            <div class="mock mock--win" role="img" aria-label="Example of Ask Lumina: asked what caused the financial crisis before the Revolution, the answer cites pages 3 and 5 and shows the source passage.">
+              <div class="win-bar">
+                <app-icon name="panel" />
+                <span class="ctx"><app-icon name="file" /> Macroeconomics.pdf</span>
+                <span class="grow"></span>
+                <app-icon name="expand" />
+                <app-icon name="chevron" />
+              </div>
               <div class="mock-body">
                 <p class="bubble user">What caused the financial crisis before the Revolution?</p>
-                <p class="bubble ai">
-                  Years of war spending and an unfair tax system left the crown close to bankruptcy.
-                  <span class="cite">p. 3</span><span class="cite">p. 5</span>
-                </p>
+                <div class="ai-row">
+                  <span class="av"><app-sparkle /></span>
+                  <p class="bubble ai">
+                    Years of war spending and an unfair tax system left the crown close to bankruptcy.
+                    <span class="cite">p. 3</span><span class="cite">p. 5</span>
+                  </p>
+                </div>
                 <blockquote class="source">
                   <span class="source-label"><app-icon name="link" /> Page 3</span>
                   “The crown’s debts had grown faster than its revenue, and the burden of tax fell on those least able to pay.”
                 </blockquote>
               </div>
+              <div class="composer"><span>Ask your study question here</span><span class="round"><app-icon name="arrowUp" /></span></div>
             </div>
           }
           @case ('flashcards') {
-            <div class="mock" role="img" aria-label="Example flashcard with the term Photosynthesis, a progress bar at 3 of 24 and buttons to mark it still learning or got it.">
-              <div class="mock-bar"><span><app-icon name="layers" /> Biology · Chapter 3</span><span class="badge">3 / 24</span></div>
+            <div class="mock" role="img" aria-label="Example flashcard: the question What is photosynthesis, card 3 of 24, with buttons for still learning, flip and got it.">
+              <div class="mock-bar"><span><app-icon name="cards" /> Biology · Chapter 3</span><span class="badge">3 / 24</span></div>
               <div class="mock-body center">
-                <span class="progress"><span style="inline-size: 12.5%"></span></span>
-                <div class="flash">
-                  <span class="tag">Term</span>
-                  <strong>Photosynthesis</strong>
-                  <small>Tap to reveal the definition</small>
+                <span class="segs" aria-hidden="true">@for (n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; track n) { <i [class.k]="n < 3" [class.now]="n === 3"></i> }</span>
+                <div class="stack">
+                  <div class="flash">
+                    <span class="flash-top"><span class="tag">Question</span><span class="n">3 / 24</span></span>
+                    <strong>What is photosynthesis?</strong>
+                    <small>Tap or press Space to reveal</small>
+                  </div>
                 </div>
-                <div class="row">
-                  <span class="chip miss">Still learning</span>
-                  <span class="chip got"><app-icon name="check" /> Got it</span>
+                <div class="dock">
+                  <span class="act act--learn"><app-icon name="close" /> Still learning</span>
+                  <span class="act"><app-icon name="refresh" /> Flip</span>
+                  <span class="act act--know"><app-icon name="check" /> Got it</span>
                 </div>
               </div>
             </div>
           }
           @case ('summaries') {
-            <div class="mock" role="img" aria-label="Example summary of an economics chapter with Short and Detailed options, an overview paragraph and three key takeaways.">
-              <div class="mock-bar"><span><app-icon name="file" /> Economics · Chapter 2</span><span class="seg"><span class="on">Short</span><span>Detailed</span></span></div>
+            <div class="mock" role="img" aria-label="Example summary of an economics chapter: an In short overview, then section 01, Supply and demand, with three key points and page links.">
+              <div class="mock-bar"><span><app-icon name="book" /> Economics · Chapter 2</span><span class="seg"><span class="on">Short</span><span>Detailed</span></span></div>
               <div class="mock-body">
-                <p class="sum-title">Supply and demand</p>
-                <p class="sum-text">
-                  Prices rise when demand outpaces supply and fall when supply exceeds demand. The
-                  point where the two meet is the market equilibrium.
-                </p>
-                <p class="sum-sub">Key takeaways</p>
-                <ul class="take">
-                  <li>Demand falls as price rises.</li>
-                  <li>Supply rises as price rises.</li>
-                  <li>Shifts in either curve move the equilibrium.</li>
-                </ul>
+                <div class="in-short">
+                  <span class="label"><app-icon name="sparkles" /> In short</span>
+                  <p>Prices rise when demand outpaces supply and fall when supply exceeds demand. Where the two meet is the market equilibrium.</p>
+                </div>
+                <div class="sec">
+                  <p class="sec-head"><span class="num">01</span> Supply and demand</p>
+                  <ul class="take">
+                    <li><span class="tick"><app-icon name="check" /></span> Demand falls as price rises.</li>
+                    <li><span class="tick"><app-icon name="check" /></span> Supply rises as price rises.</li>
+                    <li><span class="tick"><app-icon name="check" /></span> Shifts in either curve move the equilibrium.</li>
+                  </ul>
+                  <p class="pages">Found on <span class="cite">p. 12</span><span class="cite">p. 14</span></p>
+                </div>
               </div>
             </div>
           }
           @case ('quizzes') {
-            <div class="mock" role="img" aria-label="Example quiz question about which organelle produces ATP, with the correct answer highlighted and an explanation citing page 14.">
+            <div class="mock" role="img" aria-label="Example quiz question 4 of 10: which organelle produces most of the cell's ATP, with Mitochondrion chosen.">
               <div class="mock-bar"><span><app-icon name="quiz" /> Cell Biology quiz</span><span class="badge">4 / 10</span></div>
               <div class="mock-body">
+                <span class="segs" aria-hidden="true">@for (n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track n) { <i [class.k]="n < 4" [class.now]="n === 4"></i> }</span>
+                <span class="kind">Choose one answer</span>
                 <p class="q">Which organelle produces most of the cell’s ATP?</p>
                 <ul class="opts">
-                  <li>Ribosome</li>
-                  <li class="right"><app-icon name="check" /> Mitochondrion</li>
-                  <li>Golgi apparatus</li>
+                  <li><span class="mk">A</span> Ribosome</li>
+                  <li class="sel"><span class="mk">B</span> Mitochondrion <span class="ok"><app-icon name="check" /></span></li>
+                  <li><span class="mk">C</span> Golgi apparatus</li>
                 </ul>
-                <p class="why"><app-icon name="link" /> Correct. The inner membrane is where ATP is made. See page 14.</p>
+              </div>
+            </div>
+          }
+          @case ('practice') {
+            <div class="mock mock--modal" role="img" aria-label="Example practice test settings: the test has been generated, with 20 questions, a 30 minute timer, multiple choice and written answers switched on.">
+              <div class="mock-body">
+                <span class="done-badge"><app-icon name="check" /> Your test has been generated</span>
+                <p class="cz-title">Customize ‘Biology + 2 more Practice Test’</p>
+                <ul class="cz">
+                  <li><span>Questions <small>(max 60)</small></span><b class="num-box">20</b></li>
+                  <li><span>Timer (minutes)</span><b class="num-box">30</b></li>
+                  <li><span>Multiple choice</span><i class="sw on"></i></li>
+                  <li><span>True or false</span><i class="sw"></i></li>
+                  <li><span>Written</span><i class="sw on"></i></li>
+                </ul>
+                <span class="take">Take this test</span>
+              </div>
+            </div>
+          }
+          @case ('challenges') {
+            <div class="mock" role="img" aria-label="Example challenges: Match, Memory, Speed run with a 12 answer streak, and Blitz, each played on a flashcard set.">
+              <div class="mock-bar"><span><app-icon name="games" /> Biology · Chapter 3</span><span class="badge">🔥 12 streak</span></div>
+              <div class="mock-body">
+                <ul class="games">
+                  <li class="g g--match"><b>Match</b><small>Pair terms and definitions</small></li>
+                  <li class="g g--memory"><b>Memory</b><small>Flip tiles to find pairs</small></li>
+                  <li class="g g--speed"><b>Speed run</b><small>60 seconds, build a streak</small></li>
+                  <li class="g g--blitz"><b>Blitz</b><small>Quick-fire true or false</small></li>
+                </ul>
+                <p class="best"><app-icon name="check" /> New best time: <strong>18.4s</strong> in Match</p>
               </div>
             </div>
           }
         }
-
         <a class="btn btn--primary panel-cta" routerLink="/signup">Try it with your PDF <app-icon name="arrow" /></a>
       </div>
     </div>

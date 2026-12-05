@@ -1,0 +1,102 @@
+@switch (state()) {
+  @case ('loading') { <p class="note" role="status">Loading your cards…</p> }
+  @case ('missing') {
+    <div class="note" role="alert">
+      <h1>This set can't be played</h1>
+      <p>It was deleted, or it has fewer than 4 cards.</p>
+      <a class="btn btn--primary btn--sm" routerLink="/challenges">Back to challenges</a>
+    </div>
+  }
+  @case ('error') {
+    <div class="note" role="alert">
+      <p>We could not load this set.</p>
+      <button type="button" class="btn btn--outline btn--sm" (click)="load()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    @if (set(); as s) {
+      <header class="top">
+        <a class="back" routerLink="/challenges"><app-icon name="back" /> Challenges</a>
+        @if (phase() === 'play') {
+          <div class="stats" aria-hidden="true">
+            <span class="stat" [class.stat--low]="low()"><strong>{{ seconds(left()) }}s</strong> left</span>
+            <span class="stat"><strong>{{ score() }}</strong> right</span>
+            <span class="stat" [class.stat--hot]="streak() >= 3">🔥 <strong>{{ streak() }}</strong> streak</span>
+          </div>
+        }
+      </header>
+      <div class="head">
+        <h1>Speed run</h1>
+        <p class="meta">{{ s.title }}</p>
+      </div>
+
+      @switch (phase()) {
+        @case ('intro') {
+          <section class="intro" aria-labelledby="sr-intro">
+            <span class="intro-icon"><app-icon name="refresh" /></span>
+            <h2 id="sr-intro">Race the clock</h2>
+            <ul class="rules">
+              <li><app-icon name="check" /> 60 seconds. Pick the right definition for each term.</li>
+              <li><app-icon name="check" /> Right answers in a row build your streak.</li>
+              <li><app-icon name="check" /> A wrong answer resets the streak and costs 3 seconds.</li>
+            </ul>
+            @if (best(); as b) {
+              @if (b.rounds) { <p class="best-line">Your best: <strong>{{ b.best_score }}</strong> right · longest streak <strong>{{ b.best_streak }}</strong></p> }
+            }
+            <button type="button" class="btn btn--primary" (click)="start()">Start <app-icon name="arrow" /></button>
+            <p class="tip" aria-hidden="true">Tip: press <kbd>1</kbd>–<kbd>4</kbd> to answer.</p>
+          </section>
+        }
+        @case ('play') {
+          <div class="clockbar" [class.clockbar--low]="low()" role="progressbar" aria-label="Time left" aria-valuemin="0" [attr.aria-valuemax]="roundMs / 1000" [attr.aria-valuenow]="seconds(left())">
+            <span [style.inline-size.%]="(100 * left()) / roundMs"></span>
+          </div>
+          @if (question(); as q) {
+            @for (qq of [q]; track turn()) {
+              <section class="card" [class.penalty]="penalty()" aria-labelledby="sr-term">
+                <p class="label">Term</p>
+                <p id="sr-term" class="term">{{ qq.card.front }}</p>
+                @if (penalty()) { <span class="minus" aria-hidden="true">−3s</span> }
+              </section>
+              <div class="options" role="group" aria-label="Pick the definition">
+                @for (o of qq.options; track $index) {
+                  <button
+                    type="button"
+                    class="option"
+                    [class.right]="picked() && $index === qq.answer"
+                    [class.wrong]="picked()?.index === $index && !picked()?.right"
+                    [disabled]="!!picked()"
+                    (click)="choose($index)"
+                  >
+                    <span class="key" aria-hidden="true">{{ $index + 1 }}</span>
+                    <span class="o-text">{{ o }}</span>
+                  </button>
+                }
+              </div>
+            }
+          }
+        }
+        @case ('done') {
+          <section class="done" aria-labelledby="sr-done">
+            <span class="done-icon"><app-icon name="check" /></span>
+            <h2 id="sr-done">{{ score() }} right</h2>
+            <p>{{ answered() ? accuracy() + '% accuracy across ' + answered() + ' answers.' : 'No answers this time.' }}</p>
+            <ul class="results">
+              <li><span>Longest streak</span><strong>{{ bestStreak() }}</strong></li>
+              @if (best(); as b) {
+                @if (b.best_score !== null) { <li><span>Best score</span><strong>{{ b.best_score }}</strong></li> }
+              }
+            </ul>
+            @if (newBest()) { <p class="record">New best score!</p> }
+            @if (saveFailed()) { <p class="save-bad">This round could not be saved.</p> }
+            <div class="done-actions">
+              <button type="button" class="btn btn--primary btn--sm" (click)="start()"><app-icon name="refresh" /> Play again</button>
+              <a class="btn btn--outline btn--sm" routerLink="/challenges">Back to challenges</a>
+            </div>
+          </section>
+        }
+      }
+      <p class="visually-hidden" role="status" aria-live="polite">{{ announcement() }}</p>
+    }
+  }
+}

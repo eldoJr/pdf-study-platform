@@ -93,6 +93,21 @@ export const routes: Routes = [
         loadComponent: () => import('./challenges/match').then((m) => m.Match),
       },
       {
+        path: 'challenges/speed/:id',
+        title: 'Speed run | Lumina',
+        loadComponent: () => import('./challenges/speed-run').then((m) => m.SpeedRun),
+      },
+      {
+        path: 'challenges/memory/:id',
+        title: 'Memory | Lumina',
+        loadComponent: () => import('./challenges/memory').then((m) => m.Memory),
+      },
+      {
+        path: 'challenges/blitz/:id',
+        title: 'Blitz | Lumina',
+        loadComponent: () => import('./challenges/blitz').then((m) => m.Blitz),
+      },
+      {
         path: 'mock-exams',
         title: 'Practice tests | Lumina',
         loadComponent: () => import('./mock-exams/mock-exams').then((m) => m.MockExams),

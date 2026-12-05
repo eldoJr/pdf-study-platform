@@ -1,4 +1,5 @@
 import type { PracticeTestIn, PracticeTestRecord } from '../mock-exams/history';
+import type { ChallengeBest, ChallengeGame, ChallengeResultIn } from '../challenges/game';
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -62,6 +63,13 @@ export class StudyService {
   }
   matchBest(setId: number): Observable<{ best_ms: number | null }> {
     return this.http.get<{ best_ms: number | null }>(`/api/flashcard-sets/${setId}/match-results/best`);
+  }
+  // ---- Speed run, Memory, Blitz ----
+  saveChallengeResult(setId: number, game: ChallengeGame, result: ChallengeResultIn): Observable<void> {
+    return this.http.post<void>(`/api/flashcard-sets/${setId}/challenges/${game}/results`, result);
+  }
+  challengeBest(setId: number, game: ChallengeGame): Observable<ChallengeBest> {
+    return this.http.get<ChallengeBest>(`/api/flashcard-sets/${setId}/challenges/${game}/best`);
   }
 
   // ---- practice tests ----

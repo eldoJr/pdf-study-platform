@@ -1,7 +1,7 @@
 from app.models.chunk import Chunk
 from app.models.document import Document
 from app.models.folder import Folder
-from app.models.study import Flashcard, FlashcardSet, MatchResult, PracticeTestRecord, Quiz, QuizAttempt, QuizQuestion, Summary
+from app.models.study import ChallengeResult, Flashcard, FlashcardSet, MatchResult, PracticeTestRecord, Quiz, QuizAttempt, QuizQuestion, Summary
 from app.models.user import User
 from app.models.worked_answers import WorkedBook, WorkedFeedback
 
@@ -12,6 +12,7 @@ __all__ = [
     "Folder",
     "FlashcardSet",
     "Quiz",
+    "ChallengeResult",
     "MatchResult",
     "PracticeTestRecord",
     "QuizAttempt",

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { Icon } from '../shared/icon/icon';
 import { FlashcardSet } from '../study/models';
 import { StudyService } from '../study/study.service';
+import { MIN_CARDS } from './game';
 import { AiOrb } from '../shared/ai-orb/ai-orb';
 
 /** The hub of study games. Every game plays on one of your flashcard sets. */
@@ -20,7 +21,10 @@ export class Challenges implements OnInit {
   protected readonly chosenId = signal<number | null>(null);
   protected readonly chosen = computed(() => this.sets().find((s) => s.id === this.chosenId()) ?? this.sets()[0] ?? null);
   /** Games that can be played at least once need three cards. */
-  protected readonly playable = computed(() => (this.chosen()?.total ?? 0) >= 3);
+  /** Whether the chosen set has enough cards for a game. */
+  protected canPlay(game: keyof typeof MIN_CARDS): boolean {
+    return (this.chosen()?.total ?? 0) >= MIN_CARDS[game];
+  }
 
   ngOnInit(): void {
     this.load();

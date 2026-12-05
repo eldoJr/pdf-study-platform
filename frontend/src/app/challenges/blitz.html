@@ -1,0 +1,96 @@
+@switch (state()) {
+  @case ('loading') { <p class="note" role="status">Loading your cards…</p> }
+  @case ('missing') {
+    <div class="note" role="alert">
+      <h1>This set can't be played</h1>
+      <p>It was deleted, or it has fewer than 2 cards.</p>
+      <a class="btn btn--primary btn--sm" routerLink="/challenges">Back to challenges</a>
+    </div>
+  }
+  @case ('error') {
+    <div class="note" role="alert">
+      <p>We could not load this set.</p>
+      <button type="button" class="btn btn--outline btn--sm" (click)="load()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    @if (set(); as s) {
+      <header class="top">
+        <a class="back" routerLink="/challenges"><app-icon name="back" /> Challenges</a>
+        @if (phase() === 'play') {
+          <div class="stats" aria-hidden="true">
+            <span class="stat" [class.stat--low]="low()"><strong>{{ seconds(left()) }}s</strong> left</span>
+            <span class="stat"><strong>{{ score() }}</strong> right</span>
+            <span class="stat" [class.stat--hot]="streak() >= 5">⚡ <strong>{{ streak() }}</strong> combo</span>
+          </div>
+        }
+      </header>
+      <div class="head">
+        <h1>Blitz</h1>
+        <p class="meta">{{ s.title }}</p>
+      </div>
+
+      @switch (phase()) {
+        @case ('intro') {
+          <section class="intro" aria-labelledby="bz-intro">
+            <span class="intro-icon intro-icon--amber"><app-icon name="sparkles" /></span>
+            <h2 id="bz-intro">Quick-fire true or false</h2>
+            <ul class="rules">
+              <li><app-icon name="check" /> 45 seconds. Does this definition belong to this term?</li>
+              <li><app-icon name="check" /> Answer as many as you can. Speed counts.</li>
+              <li><app-icon name="check" /> Right answers in a row build a combo.</li>
+            </ul>
+            @if (best(); as b) {
+              @if (b.rounds) { <p class="best-line">Your best: <strong>{{ b.best_score }}</strong> right · longest combo <strong>{{ b.best_streak }}</strong></p> }
+            }
+            <button type="button" class="btn btn--primary" (click)="start()">Start <app-icon name="arrow" /></button>
+            <p class="tip" aria-hidden="true">Tip: <kbd>←</kbd> or <kbd>F</kbd> for false, <kbd>→</kbd> or <kbd>T</kbd> for true.</p>
+          </section>
+        }
+        @case ('play') {
+          <div class="clockbar" [class.clockbar--low]="low()" role="progressbar" aria-label="Time left" aria-valuemin="0" [attr.aria-valuemax]="roundMs / 1000" [attr.aria-valuenow]="seconds(left())">
+            <span [style.inline-size.%]="(100 * left()) / roundMs"></span>
+          </div>
+          @if (statement(); as st) {
+            @for (x of [st]; track turn()) {
+              <section class="statement" [class.is-right]="flash() === 'right'" [class.is-wrong]="flash() === 'wrong'" aria-label="Statement">
+                <p class="label">Term</p>
+                <p class="term">{{ x.card.front }}</p>
+                <span class="eq" aria-hidden="true">=</span>
+                <p class="label">Definition</p>
+                <p class="def">{{ x.shown }}</p>
+                @if (flash(); as f) {
+                  <span class="verdict" aria-hidden="true">{{ f === 'right' ? '✓' : (x.isTrue ? 'It was true' : 'It was false') }}</span>
+                }
+              </section>
+            }
+          }
+          <div class="answers" role="group" aria-label="Is this right?">
+            <button type="button" class="ans ans--false" (click)="answer(false)"><app-icon name="close" /> False <kbd aria-hidden="true">←</kbd></button>
+            <button type="button" class="ans ans--true" (click)="answer(true)"><app-icon name="check" /> True <kbd aria-hidden="true">→</kbd></button>
+          </div>
+        }
+        @case ('done') {
+          <section class="done" aria-labelledby="bz-done">
+            <span class="done-icon"><app-icon name="sparkles" /></span>
+            <h2 id="bz-done">{{ score() }} right</h2>
+            <p>{{ answered() ? accuracy() + '% accuracy across ' + answered() + ' calls.' : 'No answers this time.' }}</p>
+            <ul class="results">
+              <li><span>Longest combo</span><strong>{{ bestStreak() }}</strong></li>
+              @if (best(); as b) {
+                @if (b.best_score !== null) { <li><span>Best score</span><strong>{{ b.best_score }}</strong></li> }
+              }
+            </ul>
+            @if (newBest()) { <p class="record">New best score!</p> }
+            @if (saveFailed()) { <p class="save-bad">This round could not be saved.</p> }
+            <div class="done-actions">
+              <button type="button" class="btn btn--primary btn--sm" (click)="start()"><app-icon name="refresh" /> Play again</button>
+              <a class="btn btn--outline btn--sm" routerLink="/challenges">Back to challenges</a>
+            </div>
+          </section>
+        }
+      }
+      <p class="visually-hidden" role="status" aria-live="polite">{{ announcement() }}</p>
+    }
+  }
+}

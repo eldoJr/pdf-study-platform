@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Sparkle } from '../assistant/sparkle';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Icon, IconName } from '../shared/icon/icon';
 
-type FeatureId = 'chat' | 'flashcards' | 'summaries' | 'quizzes';
+type FeatureId = 'chat' | 'flashcards' | 'summaries' | 'quizzes' | 'practice' | 'challenges';
 
 interface Feature {
   id: FeatureId;
@@ -17,7 +18,7 @@ interface Feature {
 @Component({
   selector: 'app-feature-tabs',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon],
+  imports: [RouterLink, Icon, Sparkle],
   templateUrl: './feature-tabs.html',
   styleUrl: './feature-tabs.scss',
 })
@@ -25,63 +26,95 @@ export class FeatureTabs {
   protected readonly features: Feature[] = [
     {
       id: 'chat',
-      label: 'Chat',
+      label: 'Ask Lumina',
       summary: 'Ask questions, get cited answers',
       icon: 'message',
       title: 'Ask your document anything',
-      description:
-        'Skip the scrolling. Ask in plain language and get an answer drawn from your PDF.',
+      description: 'Ask in plain language from any page, and get an answer drawn from your PDF instead of the whole internet.',
       points: [
-        'Every answer points to the page it came from',
+        'Every answer links to the page it came from',
         'Ask follow-ups without repeating yourself',
-        'Open the cited page next to the chat to check it',
+        'A floating window you can move and resize',
       ],
     },
     {
       id: 'flashcards',
       label: 'Flashcards',
-      summary: 'Review the terms that matter',
-      icon: 'layers',
+      summary: 'Flip, swipe and master a deck',
+      icon: 'cards',
       title: 'Flashcards made from your material',
-      description:
-        'Get a deck of term and definition cards from the chapter you are reading, without typing them out.',
+      description: 'Get a deck of question and answer cards from the chapter you are reading, without typing them out.',
       points: [
         'Generate a deck for a whole document or a page range',
-        'Flip through cards and mark what you already know',
-        'Keep reviewing only the cards you missed',
+        'Flip a card, then swipe or press a key to mark it',
+        'Cards you miss keep coming back until you know them',
       ],
     },
     {
       id: 'summaries',
       label: 'Summaries',
       summary: 'Get the main ideas fast',
-      icon: 'file',
+      icon: 'book',
       title: 'Summaries at the length you need',
-      description:
-        'Understand a long document in minutes, then dig into the parts that matter.',
+      description: 'Understand a long document in minutes, then dig into the parts that matter.',
       points: [
-        'Summarise a full document or just one section',
         'Choose a short overview or a detailed breakdown',
-        'See key terms and takeaways in a clear layout',
+        'Numbered sections with the pages each one comes from',
+        'Key terms collected for quick revision',
       ],
     },
     {
       id: 'quizzes',
       label: 'Quizzes',
-      summary: 'Test what you remember',
+      summary: 'A quick check of what you remember',
       icon: 'quiz',
-      title: 'Practice tests on demand',
-      description:
-        'Check what you actually remember with questions written from your own study material.',
+      title: 'Quizzes that point back to the page',
+      description: 'Check what you actually remember with questions written from your own study material.',
       points: [
         'Multiple-choice and true or false questions',
-        'Instant feedback with a short explanation',
-        'Go back to the source page for anything you missed',
+        'Answer with the keyboard and jump between questions',
+        'Review every answer with an explanation and its page',
+      ],
+    },
+    {
+      id: 'practice',
+      label: 'Practice tests',
+      summary: 'Timed tests across several documents',
+      icon: 'practiceTest',
+      title: 'Practice tests, exam style',
+      description: 'Pick up to five documents or flashcard sets, and get a timed test with the question types you choose.',
+      points: [
+        'Choose the number of questions and the timer',
+        'Multiple choice, true or false, and written answers',
+        'A score by document shows where to revise next',
+      ],
+    },
+    {
+      id: 'challenges',
+      label: 'Challenges',
+      summary: 'Games that make revision stick',
+      icon: 'games',
+      title: 'Revise with quick games',
+      description: 'Turn any flashcard set into a game, and beat your own best time or score.',
+      points: [
+        'Match, Memory, Speed run and Blitz',
+        'Streaks, combos and a clock to race',
+        'Personal bests saved for every set',
       ],
     },
   ];
-
   protected readonly active = signal(0);
+
+  constructor() {
+    // Links such as /#tab-quizzes (used in the footer) open that tool.
+    inject(ActivatedRoute)
+      .fragment.pipe()
+      .subscribe((fragment) => {
+        const index = this.features.findIndex((f) => 'tab-' + f.id === fragment);
+        if (index >= 0) this.active.set(index);
+      });
+    inject(DestroyRef);
+  }
   protected readonly current = computed(() => this.features[this.active()]);
 
   protected select(index: number, focus = false): void {

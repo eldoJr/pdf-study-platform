@@ -127,6 +127,43 @@ def test_match_best_time_is_the_fastest_round(client, fake_nvidia):
     assert client.post(f"/api/flashcard-sets/{set_id}/match-results", json={"elapsed_ms": 1, "misses": 0}).status_code == 404
 
 
+def test_speed_run_and_blitz_keep_the_highest_score_and_streak(client, fake_nvidia):
+    signup(client)
+    set_id = flashcard_set(client, fake_nvidia, ready_document(client))
+    base = f"/api/flashcard-sets/{set_id}/challenges"
+    assert client.get(f"{base}/speed/best").json() == {"rounds": 0, "best_score": None, "best_streak": None, "best_ms": None, "best_moves": None}
+    for score, streak in ((7, 3), (12, 5), (9, 9)):
+        assert client.post(f"{base}/speed/results", json={"score": score, "streak": streak, "moves": 15, "elapsed_ms": 60000}).status_code == 201
+    best = client.get(f"{base}/speed/best").json()
+    assert (best["rounds"], best["best_score"], best["best_streak"]) == (3, 12, 9)
+    # A streak can never be longer than the score.
+    assert client.post(f"{base}/blitz/results", json={"score": 2, "streak": 50, "elapsed_ms": 45000}).json()["streak"] == 2
+    assert client.get(f"{base}/blitz/best").json()["best_score"] == 2
+    assert client.get(f"{base}/speed/best").json()["rounds"] == 3  # games are kept apart
+
+
+def test_memory_best_is_the_fastest_board_then_fewest_flips(client, fake_nvidia):
+    signup(client)
+    set_id = flashcard_set(client, fake_nvidia, ready_document(client))
+    base = f"/api/flashcard-sets/{set_id}/challenges/memory"
+    for ms, moves in ((40000, 20), (30000, 26), (30000, 18)):
+        client.post(f"{base}/results", json={"score": 6, "moves": moves, "elapsed_ms": ms})
+    best = client.get(f"{base}/best").json()
+    assert (best["best_ms"], best["best_moves"], best["best_streak"]) == (30000, 18, None)
+
+
+def test_challenge_results_are_validated_and_private(client, fake_nvidia):
+    signup(client)
+    set_id = flashcard_set(client, fake_nvidia, ready_document(client))
+    base = f"/api/flashcard-sets/{set_id}/challenges"
+    assert client.post(f"{base}/chess/results", json={"score": 1, "elapsed_ms": 10}).status_code == 422
+    for bad in ({"score": -1, "elapsed_ms": 10}, {"score": 1, "elapsed_ms": 0}, {"score": 1, "elapsed_ms": 10**12}):
+        assert client.post(f"{base}/speed/results", json=bad).status_code == 422
+    as_other_user(client)
+    assert client.post(f"{base}/speed/results", json={"score": 1, "elapsed_ms": 10}).status_code == 404
+    assert client.get(f"{base}/speed/best").status_code == 404
+
+
 # ---------------------------------------------------------------- worked answers
 
 
