@@ -8,6 +8,8 @@ export interface PdfDocument {
   original_filename: string;
   size_bytes: number;
   page_count: number | null;
+  /** The folder this document is in, or null when it is not filed. */
+  folder_id: number | null;
   status: string;
   /** A short reason shown with failed and no_text documents. */
   status_detail: string | null;
@@ -29,6 +31,8 @@ export class DocumentsService {
   readonly documents = signal<PdfDocument[]>([]);
   readonly status = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
 
+  /** Goes up on every reset, so other services that cache per-user data can clear it too. */
+  readonly resetCount = signal(0);
   readonly count = computed(() => this.documents().length);
   readonly totalPages = computed(() => this.documents().reduce((sum, d) => sum + (d.page_count ?? 0), 0));
   readonly totalBytes = computed(() => this.documents().reduce((sum, d) => sum + d.size_bytes, 0));
@@ -70,6 +74,7 @@ export class DocumentsService {
     this.pollFailures = 0;
     this.documents.set([]);
     this.status.set('idle');
+    this.resetCount.update((n) => n + 1);
   }
 
   /** While any document is processing, refresh the list every few seconds until it settles. */
@@ -90,10 +95,17 @@ export class DocumentsService {
     }, 3000);
   }
 
-  upload(file: File): Observable<UploadEvent> {
+  /** Put a document in a folder, or take it out with null. */
+  move(id: number, folderId: number | null): Observable<PdfDocument> {
+    return this.http
+      .patch<PdfDocument>(`/api/documents/${id}`, { folder_id: folderId })
+      .pipe(tap((doc) => this.documents.update((docs) => docs.map((d) => (d.id === doc.id ? doc : d)))));
+  }
+
+  upload(file: File, folderId: number | null = null): Observable<UploadEvent> {
     const body = new FormData();
     body.append('file', file, file.name);
-    return this.http.post<PdfDocument>('/api/documents', body, { reportProgress: true, observe: 'events' }).pipe(
+    return this.http.post<PdfDocument>(folderId === null ? '/api/documents' : `/api/documents?folder_id=${folderId}`, body, { reportProgress: true, observe: 'events' }).pipe(
       map((event): UploadEvent | null => {
         if (event.type === HttpEventType.UploadProgress) {
           return { kind: 'progress', percent: event.total ? Math.round((100 * event.loaded) / event.total) : 0 };

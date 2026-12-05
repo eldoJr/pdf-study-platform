@@ -13,6 +13,7 @@ from app.core.config import Settings, get_settings
 from app.core.database import get_db
 from app.models.chunk import Chunk
 from app.models.document import Document
+from app.api.folders import owned_folder
 from app.models.user import User
 from app.services import nvidia_client, storage
 from app.services.embedding_service import PROCESSING, process_document
@@ -31,6 +32,7 @@ class DocumentOut(BaseModel):
     original_filename: str
     size_bytes: int
     page_count: Optional[int] = None
+    folder_id: Optional[int] = None
     status: str
     status_detail: Optional[str] = None
     progress_done: Optional[int] = None
@@ -62,10 +64,13 @@ def _owned(db: Session, user: User, doc_id: int) -> Document:
 async def upload(
     file: UploadFile,
     background: BackgroundTasks,
+    folder_id: Optional[int] = None,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> Document:
+    if folder_id is not None:
+        owned_folder(db, user, folder_id)
     limit = settings.max_upload_mb * 1024 * 1024
     chunks: List[bytes] = []
     size = 0
@@ -88,6 +93,7 @@ async def upload(
     storage.save(relative, data)
     doc = Document(
         user_id=user.id,
+        folder_id=folder_id,
         title=_title_from(file.filename or ""),
         original_filename=(file.filename or "document.pdf")[:255],
         stored_path=relative,
@@ -122,6 +128,21 @@ def list_documents(user: User = Depends(get_current_user), db: Session = Depends
     return db.scalars(
         select(Document).where(Document.user_id == user.id).order_by(Document.created_at.desc(), Document.id.desc())
     ).all()
+
+
+class MoveIn(BaseModel):
+    folder_id: Optional[int]  # required, null means "no folder"
+
+
+@router.patch("/{doc_id}", response_model=DocumentOut)
+def move_document(doc_id: int, body: MoveIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Put a document in a folder, or take it out with folder_id null."""
+    doc = _owned(db, user, doc_id)
+    if body.folder_id is not None:
+        owned_folder(db, user, body.folder_id)
+    doc.folder_id = body.folder_id
+    db.commit()
+    return doc
 
 
 @router.get("/{doc_id}", response_model=DocumentOut)

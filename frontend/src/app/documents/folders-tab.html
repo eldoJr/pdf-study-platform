@@ -1,0 +1,57 @@
+<p class="visually-hidden" role="status">{{ notice() }}</p>
+@switch (api.status()) {
+  @case ('error') {
+    <div class="banner-error" role="alert">
+      <app-icon name="alert" /> We could not load your folders.
+      <button type="button" class="retry" (click)="api.load()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    @if (api.folders().length) {
+      <ul class="lib-grid">
+        @for (f of api.folders(); track f.id) {
+          <li class="lib-card">
+            <span class="folder-icon"><app-icon name="folder" /></span>
+            <h2><a class="stretch" routerLink="/library" [queryParams]="{ tab: 'documents', folder: f.id }">{{ f.name }}</a></h2>
+            <div class="foot">
+              <span class="meta">{{ count(f.document_count, 'document') }}</span>
+              <span class="tools">
+                <button type="button" class="icon-btn above" [attr.aria-label]="'Rename ' + f.name" (click)="rename(f)">
+                  <app-icon name="edit" />
+                </button>
+                <button type="button" class="icon-btn icon-btn--danger above" [attr.aria-label]="'Delete ' + f.name" (click)="askToDelete(f)">
+                  <app-icon name="trash" />
+                </button>
+              </span>
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="empty-state">
+        <span class="empty-icon"><app-icon name="folder" /></span>
+        <h2>You have no folders yet</h2>
+        <p>Folders keep the documents for one course or topic together.</p>
+      </div>
+    }
+  }
+  @default {
+    <p class="muted" role="status">Loading your folders…</p>
+  }
+}
+<app-folder-dialog
+  [heading]="mode() === 'rename' ? 'Rename folder' : 'New folder'"
+  [submitLabel]="mode() === 'rename' ? 'Rename' : 'Create folder'"
+  [busy]="busy()"
+  [error]="error()"
+  (submitted)="save($event)"
+/>
+<app-confirm-dialog
+  heading="Delete this folder?"
+  [message]="'The folder “' + (target()?.name ?? '') + '” will be removed. Its documents stay in your library.'"
+  confirmLabel="Delete folder"
+  busyLabel="Deleting…"
+  [busy]="deleteBusy()"
+  [error]="deleteError()"
+  (confirmed)="confirmDelete()"
+/>

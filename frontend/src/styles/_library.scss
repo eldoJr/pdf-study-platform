@@ -142,3 +142,21 @@ dialog.modal {
 @media (forced-colors: active) {
   .lib-card, dialog.modal { border: 1px solid CanvasText; }
 }
+
+// The "create something" row at the top of each library tab.
+.create-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.625rem 0.75rem 0.625rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xl);
+  background: var(--color-slate-100);
+  .b-icon { display: grid; place-items: center; flex: none; font-size: 1.375rem; color: var(--color-brand-700); }
+  .b-text { flex: 1; min-inline-size: 0; font-size: var(--text-sm); font-weight: var(--font-weight-semibold); }
+  .b-hint { display: block; font-weight: var(--font-weight-regular); font-size: var(--text-xs); color: var(--color-text-muted); }
+  .btn { flex: none; }
+}
+@media (forced-colors: active) {
+  .create-banner { border-color: CanvasText; }
+}

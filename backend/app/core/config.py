@@ -56,6 +56,7 @@ class Settings(BaseSettings):
     overview_k: int = 14
 
     # Youngest age allowed to register. Asked for once, during onboarding.
+    max_folders: int = 50
     min_age_years: int = 13
 
     cookie_name: str = "lumina_session"

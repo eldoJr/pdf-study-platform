@@ -1,22 +1,23 @@
-<header class="page-head">
-  <div>
-    <h1>Documents</h1>
-    <p class="lead">Upload a PDF to start studying from it.</p>
-  </div>
-</header>
+<app-uploader [folderId]="current()?.id ?? null" />
 
-<section aria-label="Upload documents">
-  <app-uploader />
-</section>
+<p class="visually-hidden" role="status">{{ notice() }}</p>
 
-<section class="library" aria-labelledby="library-title">
-  <div class="library-head">
-    <h2 id="library-title">Your library</h2>
-    @if (docs.status() === 'ready' && docs.count()) {
-      <p class="count">{{ count(docs.count(), 'document') }}</p>
+@if (docs.status() === 'ready' && (docs.count() || current())) {
+  <div class="filter">
+    <label for="folder-filter">Show</label>
+    <select id="folder-filter" (change)="filterBy($any($event.target).value)">
+      <option value="" [selected]="!current() && !missingFolder()">All documents ({{ docs.count() }})</option>
+      @for (f of folders(); track f.id) {
+        <option [value]="f.id" [selected]="current()?.id === f.id">{{ f.name }} ({{ f.document_count }})</option>
+      }
+    </select>
+    @if (visible().length) {
+      <p class="count">{{ count(visible().length, 'document') }}</p>
     }
   </div>
+}
 
+<section aria-label="Documents">
   @switch (docs.status()) {
     @case ('error') {
       <div class="state" role="alert">
@@ -29,25 +30,40 @@
       @if (processError(); as message) {
         <p class="banner" role="alert"><app-icon name="alert" /> {{ message }}</p>
       }
-      @if (docs.count()) {
+      @if (missingFolder()) {
+        <div class="state">
+          <app-icon name="folder" />
+          <p><strong>This folder does not exist</strong></p>
+          <button type="button" class="btn btn--outline" (click)="filterBy('')">Show all documents</button>
+        </div>
+      } @else if (visible().length) {
         <ul class="list">
-          @for (doc of docs.documents(); track doc.id) {
+          @for (doc of visible(); track doc.id) {
             <li>
               <app-document-row
                 [doc]="doc"
                 [deletable]="true"
+                [movable]="true"
                 [processable]="true"
+                [folderName]="current() || doc.folder_id === null ? null : (folderNames().get(doc.folder_id) ?? null)"
+                (move)="askToMove($event)"
                 (remove)="askToDelete($event)"
                 (process)="retry($event)"
               />
             </li>
           }
         </ul>
+      } @else if (current()) {
+        <div class="state">
+          <app-icon name="folder" />
+          <p><strong>This folder is empty</strong></p>
+          <p class="muted">Upload a PDF above, or use the folder button on a document to move it here.</p>
+        </div>
       } @else {
         <div class="state">
           <app-icon name="folder" />
-          <p><strong>No documents yet</strong></p>
-          <p class="muted">Upload your first PDF above and it will appear here.</p>
+          <p><strong>You have no documents yet</strong></p>
+          <p class="muted">Documents you upload will be displayed here.</p>
         </div>
       }
     }
@@ -63,11 +79,9 @@
   <p id="delete-desc">
     “{{ pending()?.title }}” and its uploaded file will be permanently removed. This cannot be undone.
   </p>
-
   @if (deleteError(); as message) {
     <p class="dialog-error" role="alert"><app-icon name="alert" /> {{ message }}</p>
   }
-
   <form method="dialog" class="dialog-actions">
     <button class="btn btn--outline" value="cancel" autofocus>Cancel</button>
     <button type="button" class="btn btn--danger" [disabled]="deleting()" (click)="confirmDelete()">
@@ -75,3 +89,6 @@
     </button>
   </form>
 </dialog>
+
+<app-folder-dialog heading="New folder" submitLabel="Create folder" [busy]="folderBusy()" [error]="folderError()" (submitted)="saveFolder($event)" />
+<app-move-dialog [folders]="folders()" [busy]="moveBusy()" [error]="moveError()" (chosen)="confirmMove($event)" (newFolder)="createFolderFromMove()" />

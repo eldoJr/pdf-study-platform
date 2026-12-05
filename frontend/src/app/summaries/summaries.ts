@@ -42,7 +42,7 @@ export class Summaries implements OnInit {
     });
   }
 
-  protected create(): void {
+  create(): void {
     this.generate().open('summary');
   }
 

@@ -1,0 +1,29 @@
+<h1>Your library</h1>
+
+<nav aria-label="Library sections">
+  <ul class="pills">
+    @for (t of tabs; track t.id) {
+      <li>
+        <a class="pill" routerLink="/library" [queryParams]="{ tab: t.id }" [attr.aria-current]="tabId() === t.id ? 'page' : null">{{ t.label }}</a>
+      </li>
+    }
+  </ul>
+</nav>
+
+@if (tabId() !== 'documents') {
+  <div class="create-banner">
+    <span class="b-icon"><app-icon [name]="tab().icon" /></span>
+    <p class="b-text">{{ tab().prompt }}</p>
+    <button type="button" class="btn btn--primary btn--sm" (click)="create()">{{ tab().action }}</button>
+  </div>
+}
+
+<section class="panel" [attr.aria-label]="tab().label">
+  @switch (tabId()) {
+    @case ('documents') { <app-documents /> }
+    @case ('flashcards') { <app-flashcard-sets /> }
+    @case ('quizzes') { <app-quizzes /> }
+    @case ('summaries') { <app-summaries /> }
+    @case ('folders') { <app-folders-tab /> }
+  }
+</section>

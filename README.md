@@ -134,3 +134,11 @@ After sign-up, users go through `/welcome`: username and date of birth, subjects
 - `GET /api/profile/options` (public), `GET /api/profile`, `PATCH /api/profile`, `GET /api/profile/username-available`, `GET /api/profile/peers`.
 - The overview screen shows "N other people are studying X" only when at least 10 other users picked that subject. Otherwise it shows copy about how Lumina helps, with no numbers.
 - Date of birth is private and never returned by `/api/auth/me`. The minimum age is `MIN_AGE_YEARS` (default 13).
+
+## Folders
+
+Documents can be grouped into folders on the Documents page. A document is in at most one folder. Deleting a folder keeps its documents.
+
+- `GET/POST /api/folders`, `PATCH/DELETE /api/folders/{id}`. Names are 1 to 60 characters and unique per user, ignoring case. The limit is `MAX_FOLDERS` (default 50).
+- `PATCH /api/documents/{id}` with `{"folder_id": <id or null>}` moves a document. `POST /api/documents?folder_id=` uploads straight into a folder.
+- A folder is opened with `/documents?folder=<id>`.

@@ -16,6 +16,7 @@ ADDED_COLUMNS: Dict[str, List[Column]] = {
         Column("status_detail", String(300)),
         Column("progress_done", Integer),
         Column("progress_total", Integer),
+        Column("folder_id", Integer),
     ],
     "users": [
         Column("username", String(30)),

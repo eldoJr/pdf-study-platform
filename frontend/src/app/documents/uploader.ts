@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { concatMap, EMPTY, catchError, from, tap } from 'rxjs';
 import { formatBytes } from '../shared/format';
 import { Icon } from '../shared/icon/icon';
@@ -23,6 +23,8 @@ interface UploadItem {
 })
 export class Uploader {
   private readonly docs = inject(DocumentsService);
+  /** Files go into this folder. Leave null to upload to the unfiled library. */
+  readonly folderId = input<number | null>(null);
   private nextKey = 1;
 
   protected readonly maxMb = MAX_UPLOAD_BYTES / (1024 * 1024);
@@ -75,7 +77,7 @@ export class Uploader {
   }
 
   private send(file: File, key: number) {
-    return this.docs.upload(file).pipe(
+    return this.docs.upload(file, this.folderId()).pipe(
       tap((event) => {
         if (event.kind === 'progress') this.patch(key, { percent: event.percent });
         else {

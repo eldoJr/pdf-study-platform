@@ -38,10 +38,15 @@ export const routes: Routes = [
         loadComponent: () => import('./dashboard/dashboard').then((m) => m.Dashboard),
       },
       {
-        path: 'documents',
-        title: 'Documents | Lumina',
-        loadComponent: () => import('./documents/documents').then((m) => m.Documents),
+        path: 'library',
+        title: 'Your library | Lumina',
+        loadComponent: () => import('./library/library').then((m) => m.Library),
       },
+      // The old list pages are tabs of the library now. Old links and bookmarks keep working.
+      { path: 'documents', pathMatch: 'full', redirectTo: '/library?tab=documents' },
+      { path: 'flashcards', pathMatch: 'full', redirectTo: '/library?tab=flashcards' },
+      { path: 'quizzes', pathMatch: 'full', redirectTo: '/library?tab=quizzes' },
+      { path: 'summaries', pathMatch: 'full', redirectTo: '/library?tab=summaries' },
       {
         path: 'documents/:id',
         title: 'Study | Lumina',

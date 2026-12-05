@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { DocumentsService } from '../../documents/documents.service';
+import { FoldersService } from '../../documents/folders.service';
 import { BRAND_NAME } from '../brand';
 import { Icon } from '../icon/icon';
 import { Logo } from '../logo/logo';
@@ -19,6 +20,7 @@ export class AppShell {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly docs = inject(DocumentsService);
+  protected readonly foldersApi = inject(FoldersService);
 
   protected readonly brand = BRAND_NAME;
   protected readonly user = this.auth.user;
@@ -43,11 +45,12 @@ export class AppShell {
 
   protected readonly links = [
     { label: 'Dashboard', path: '/dashboard', icon: 'home' },
-    { label: 'Documents', path: '/documents', icon: 'folder' },
-    { label: 'Flashcards', path: '/flashcards', icon: 'layers' },
-    { label: 'Summaries', path: '/summaries', icon: 'file' },
-    { label: 'Quizzes', path: '/quizzes', icon: 'quiz' },
+    { label: 'Your library', path: '/library', icon: 'folder' },
   ] as const;
+
+  constructor() {
+    this.foldersApi.load();
+  }
 
   protected signOut(): void {
     this.docs.reset();

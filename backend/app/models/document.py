@@ -12,6 +12,8 @@ class Document(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # Null means the document is not in a folder. Set to null again when the folder is deleted.
+    folder_id: Mapped[Optional[int]] = mapped_column(ForeignKey("folders.id", ondelete="SET NULL"), nullable=True, index=True)
     title: Mapped[str] = mapped_column(String(200))
     original_filename: Mapped[str] = mapped_column(String(255))
     # Path relative to the storage dir, e.g. "uploads/3/<uuid>.pdf". Never taken from user input.

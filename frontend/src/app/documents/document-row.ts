@@ -32,6 +32,11 @@ export class DocumentRow {
   readonly deletable = input(false);
   /** Show the process / retry button when the document needs it. */
   readonly processable = input(false);
+  /** Show the move-to-folder button. */
+  readonly movable = input(false);
+  /** Name of the folder this document is in, shown beside the details when it is useful. */
+  readonly folderName = input<string | null>(null);
+  readonly move = output<PdfDocument>();
   readonly remove = output<PdfDocument>();
   readonly process = output<PdfDocument>();
 

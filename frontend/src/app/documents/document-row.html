@@ -5,6 +5,9 @@
     <p class="title"><a [routerLink]="['/documents', doc().id]">{{ doc().title }}</a></p>
     <p class="meta">
       {{ meta(doc()) }}
+      @if (folderName(); as folder) {
+        <span class="folder"><app-icon name="folder" /> {{ folder }}</span>
+      }
       <span class="badge" [attr.data-status]="doc().status">{{ label(doc()) }}</span>
     </p>
     @if (note(doc()); as text) {
@@ -28,6 +31,11 @@
       Open <app-icon name="arrow" />
     </a>
 
+    @if (movable()) {
+      <button type="button" class="icon-btn" [attr.aria-label]="'Move ' + doc().title + ' to a folder'" (click)="move.emit(doc())">
+        <app-icon name="folder" />
+      </button>
+    }
     @if (deletable()) {
       <button
         type="button"

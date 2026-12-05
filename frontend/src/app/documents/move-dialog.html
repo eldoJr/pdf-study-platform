@@ -1,0 +1,27 @@
+<dialog #dlg class="modal" aria-labelledby="move-title" (cancel)="onCancel($event)">
+  <form class="body" (submit)="$event.preventDefault(); chosen.emit(selected())">
+    <h1 id="move-title">Move to folder</h1>
+    <p class="doc">{{ title() }}</p>
+    <fieldset class="rows">
+      <legend class="visually-hidden">Folder</legend>
+      <label class="row" [class.on]="selected() === null">
+        <input type="radio" name="move-folder" [checked]="selected() === null" (change)="selected.set(null)" autofocus />
+        <span>No folder</span>
+      </label>
+      @for (f of folders(); track f.id) {
+        <label class="row" [class.on]="selected() === f.id">
+          <input type="radio" name="move-folder" [checked]="selected() === f.id" (change)="selected.set(f.id)" />
+          <span class="name">{{ f.name }}</span>
+        </label>
+      }
+    </fieldset>
+    <button type="button" class="new" (click)="newFolder.emit()"><app-icon name="plus" /> New folder</button>
+    @if (error(); as message) {
+      <p class="error" role="alert"><app-icon name="alert" /> {{ message }}</p>
+    }
+    <div class="actions">
+      <button type="button" class="btn btn--outline" [disabled]="busy()" (click)="close()">Cancel</button>
+      <button type="submit" class="btn btn--primary" [disabled]="busy()">{{ busy() ? 'Moving…' : 'Move' }}</button>
+    </div>
+  </form>
+</dialog>

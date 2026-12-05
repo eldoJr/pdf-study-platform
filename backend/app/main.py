@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app import models  # noqa: F401  (registers tables on Base.metadata)
-from app.api import auth, chat, documents, flashcards, overview, profile, quizzes, summaries
+from app.api import auth, chat, documents, flashcards, folders, overview, profile, quizzes, summaries
 from sqlalchemy import update
 
 from app.core.database import SessionLocal, engine
@@ -26,6 +26,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Lumina API", lifespan=lifespan)
 app.include_router(auth.router)
 app.include_router(documents.router)
+app.include_router(folders.router)
 app.include_router(chat.router)
 app.include_router(summaries.router)
 app.include_router(flashcards.router)

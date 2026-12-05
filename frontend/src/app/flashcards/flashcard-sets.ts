@@ -42,7 +42,7 @@ export class FlashcardSets implements OnInit {
     });
   }
 
-  protected create(): void {
+  create(): void {
     this.generate().open('flashcards');
   }
 

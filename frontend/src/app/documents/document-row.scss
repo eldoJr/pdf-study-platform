@@ -75,3 +75,12 @@
   .text { flex-basis: calc(100% - 4.5rem); }
   .actions { margin-inline-start: auto; }
 }
+
+.folder {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-end: 0.25rem;
+  color: var(--color-text-muted);
+  app-icon { font-size: 0.9em; }
+}

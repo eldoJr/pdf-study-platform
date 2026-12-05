@@ -1,14 +1,15 @@
 <div
-  class="drop"
+  class="create-banner drop"
   [class.dragging]="dragging()"
   (dragover)="onDragOver($event)"
   (dragleave)="dragging.set(false)"
   (drop)="onDrop($event)"
 >
-  <span class="drop-icon"><app-icon name="upload" /></span>
-  <p class="drop-title">Drag PDFs here to upload</p>
-  <p class="drop-hint">or browse your files. Up to {{ maxMb }} MB each.</p>
-
+  <span class="b-icon"><app-icon name="upload" /></span>
+  <p class="b-text">
+    Upload a PDF
+    <span class="b-hint">or drag files here. Up to {{ maxMb }} MB each.</span>
+  </p>
   <input
     class="visually-hidden"
     id="pdf-input"
@@ -17,9 +18,8 @@
     multiple
     (change)="onPick($event)"
   />
-  <label class="btn btn--primary" for="pdf-input">Choose PDFs</label>
+  <label class="btn btn--primary btn--sm" for="pdf-input">Upload</label>
 </div>
-
 <!-- Announces upload results to screen readers -->
 <p class="visually-hidden" role="status" aria-live="polite">{{ announcement() }}</p>
 

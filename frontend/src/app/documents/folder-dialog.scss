@@ -1,0 +1,22 @@
+.body { padding: 1.5rem; }
+h1 { font-size: var(--text-xl); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); }
+.field { display: grid; gap: 0.375rem; margin-block-start: 1rem; }
+label { font-size: var(--text-sm); font-weight: var(--font-weight-semibold); }
+input {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--color-slate-300);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  font: inherit;
+  font-size: max(1rem, 1em);
+  color: var(--color-text);
+  &:hover { border-color: var(--color-slate-400); }
+  &:focus-visible { outline: none; border-color: var(--color-brand-600); box-shadow: 0 0 0 3px var(--color-focus-ring); }
+  &[aria-invalid='true'] { border-color: #be123c; }
+}
+// The message line keeps its height so the buttons do not jump when an error appears.
+.msg { display: flex; align-items: center; gap: 0.375rem; min-block-size: 1.125rem; font-size: var(--text-xs); }
+.err { color: #be123c; font-weight: var(--font-weight-medium); }
+.actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-block-start: 1rem; }
