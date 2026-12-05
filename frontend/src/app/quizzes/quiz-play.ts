@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
@@ -44,6 +44,19 @@ export class QuizPlay {
   protected readonly answered = computed(() => this.answers().filter((a) => a !== null).length);
   protected readonly unanswered = computed(() => this.questions().length - this.answered());
   protected readonly isLast = computed(() => this.index() === this.questions().length - 1);
+  protected readonly reviewFilter = signal<'all' | 'missed'>('all');
+  protected readonly counts = computed(() => {
+    const results = this.attempt()?.results ?? [];
+    return {
+      correct: results.filter((r) => r.is_correct).length,
+      skipped: results.filter((r) => r.chosen === null).length,
+      wrong: results.filter((r) => !r.is_correct && r.chosen !== null).length,
+    };
+  });
+  protected readonly shown = computed(() => {
+    const results = (this.attempt()?.results ?? []).map((r, i) => ({ ...r, n: i + 1 }));
+    return this.reviewFilter() === 'missed' ? results.filter((r) => !r.is_correct) : results;
+  });
   protected readonly percent = computed(() => {
     const a = this.attempt();
     return a && a.total ? Math.round((100 * a.score) / a.total) : 0;
@@ -79,6 +92,7 @@ export class QuizPlay {
     this.confirmSkip.set(false);
     this.submitError.set(null);
     this.attempt.set(null);
+    this.reviewFilter.set('all');
     this.phase.set('taking');
     this.focusQuestion();
   }
@@ -119,6 +133,20 @@ export class QuizPlay {
         );
       },
     });
+  }
+
+  /** A to E, or 1 to 5, picks that option while a question is showing. */
+  @HostListener('document:keydown', ['$event'])
+  protected onKey(event: KeyboardEvent): void {
+    const q = this.question();
+    const target = event.target as HTMLElement | null;
+    if (this.phase() !== 'taking' || !q || event.altKey || event.ctrlKey || event.metaKey || target?.closest('textarea, input[type="text"], dialog[open]')) return;
+    const key = event.key.toUpperCase();
+    const option = /^[1-9]$/.test(key) ? Number(key) - 1 : LETTERS.indexOf(key);
+    if (option >= 0 && option < q.options.length) {
+      event.preventDefault();
+      this.choose(option);
+    }
   }
 
   protected backToIntro(): void {

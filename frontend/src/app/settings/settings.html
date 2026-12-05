@@ -89,27 +89,32 @@
 </div>
 
 <dialog #deleteDialog class="modal" aria-labelledby="delete-account-title" (cancel)="onCancel($event)">
-  <form class="dialog-body" (submit)="$event.preventDefault(); deleteAccount()" novalidate>
-    <h1 id="delete-account-title">Delete your account?</h1>
-    <p class="sub">Everything you have uploaded or created will be deleted for good. Enter your password to confirm.</p>
-
-    <app-field
-      fieldId="settings-confirm"
-      label="Password"
-      type="password"
-      autocomplete="current-password"
-      [control]="confirmPassword"
-      [messages]="confirmMessages"
-      [submitted]="deleteSubmitted()"
-    />
-
-    @if (deleteError(); as message) {
-      <p class="msg msg--bad" role="alert"><app-icon name="alert" /> {{ message }}</p>
-    }
-
-    <div class="actions">
-      <button type="button" class="btn btn--outline" autofocus (click)="closeDelete()" [disabled]="deleting()">Cancel</button>
-      <button type="submit" class="btn btn--danger" [disabled]="deleting()">{{ deleting() ? 'Deleting…' : 'Delete everything' }}</button>
+  <form (submit)="$event.preventDefault(); deleteAccount()" novalidate>
+    <div class="m-head">
+      <span class="m-icon m-icon--danger"><app-icon name="alert" /></span>
+      <div class="m-title">
+        <h1 id="delete-account-title">Delete your account?</h1>
+        <p class="m-sub">Everything you have uploaded or created will be deleted for good. Enter your password to confirm.</p>
+      </div>
+      <button type="button" class="m-close" aria-label="Close" [disabled]="deleting()" (click)="closeDelete()"><app-icon name="close" /></button>
+    </div>
+    <div class="m-body">
+      <app-field
+        fieldId="settings-confirm"
+        label="Password"
+        type="password"
+        autocomplete="current-password"
+        [control]="confirmPassword"
+        [messages]="confirmMessages"
+        [submitted]="deleteSubmitted()"
+      />
+      @if (deleteError(); as message) {
+        <p class="msg msg--bad" role="alert"><app-icon name="alert" /> {{ message }}</p>
+      }
+    </div>
+    <div class="m-foot">
+      <button type="button" class="btn btn--outline btn--sm" autofocus (click)="closeDelete()" [disabled]="deleting()">Cancel</button>
+      <button type="submit" class="btn btn--danger btn--sm" [disabled]="deleting()">{{ deleting() ? 'Deleting…' : 'Delete everything' }}</button>
     </div>
   </form>
 </dialog>

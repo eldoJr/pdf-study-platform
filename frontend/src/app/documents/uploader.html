@@ -1,25 +1,49 @@
-<div
-  class="create-banner drop"
-  [class.dragging]="dragging()"
-  (dragover)="onDragOver($event)"
-  (dragleave)="dragging.set(false)"
-  (drop)="onDrop($event)"
->
-  <span class="b-icon"><app-icon name="upload" /></span>
-  <p class="b-text">
-    Upload a PDF
-    <span class="b-hint">or drag files here. Up to {{ maxMb }} MB each.</span>
-  </p>
-  <input
-    class="visually-hidden"
-    id="pdf-input"
-    type="file"
-    accept="application/pdf,.pdf"
-    multiple
-    (change)="onPick($event)"
-  />
-  <label class="btn btn--primary btn--sm" for="pdf-input">Upload</label>
-</div>
+@if (variant() === 'zone') {
+  <div
+    class="zone"
+    [class.dragging]="dragging()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+  >
+    <span class="zone-icon"><app-icon name="upload" /></span>
+    <p class="zone-title">{{ dragging() ? 'Drop to upload' : 'Drag and drop your PDFs here' }}</p>
+    <p class="zone-sub">or</p>
+    <input
+      class="visually-hidden"
+      id="pdf-input"
+      type="file"
+      accept="application/pdf,.pdf"
+      multiple
+      (change)="onPick($event)"
+    />
+    <label class="btn btn--primary btn--sm" for="pdf-input"><app-icon name="file" /> Browse files</label>
+    <p class="zone-hint">PDF only. Up to {{ maxMb }} MB each.</p>
+  </div>
+} @else {
+  <div
+    class="create-banner drop"
+    [class.dragging]="dragging()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+  >
+    <span class="b-icon"><app-icon name="upload" /></span>
+    <p class="b-text">
+      Upload a PDF
+      <span class="b-hint">or drag files here. Up to {{ maxMb }} MB each.</span>
+    </p>
+    <input
+      class="visually-hidden"
+      id="pdf-input"
+      type="file"
+      accept="application/pdf,.pdf"
+      multiple
+      (change)="onPick($event)"
+    />
+    <label class="btn btn--primary btn--sm" for="pdf-input">Upload</label>
+  </div>
+}
 <!-- Announces upload results to screen readers -->
 <p class="visually-hidden" role="status" aria-live="polite">{{ announcement() }}</p>
 

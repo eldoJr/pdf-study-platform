@@ -1,17 +1,23 @@
 <dialog #dlg class="modal" aria-labelledby="confirm-title" aria-describedby="confirm-desc" (cancel)="onCancel($event)">
-  <div class="body">
-    <h1 id="confirm-title">{{ heading() }}</h1>
-    <p id="confirm-desc" class="desc">{{ message() }}</p>
-
-    @if (error(); as message) {
-      <p class="error" role="alert"><app-icon name="alert" /> {{ message }}</p>
-    }
-
-    <form method="dialog" class="actions">
-      <button class="btn btn--outline" value="cancel" autofocus [disabled]="busy()">Cancel</button>
-      <button type="button" class="btn btn--danger" [disabled]="busy()" (click)="confirmed.emit()">
+  <form method="dialog">
+    <div class="m-head">
+      <span class="m-icon m-icon--danger"><app-icon [name]="icon()" /></span>
+      <div class="m-title">
+        <h1 id="confirm-title">{{ heading() }}</h1>
+        <p id="confirm-desc" class="m-sub">{{ message() }}</p>
+      </div>
+      <button class="m-close" value="cancel" aria-label="Close" [disabled]="busy()"><app-icon name="close" /></button>
+    </div>
+    <div class="m-body">
+      @if (error(); as message) {
+        <p class="m-error" role="alert"><app-icon name="alert" /> {{ message }}</p>
+      }
+    </div>
+    <div class="m-foot">
+      <button class="btn btn--outline btn--sm" value="cancel" autofocus [disabled]="busy()">Cancel</button>
+      <button type="button" class="btn btn--danger btn--sm" [disabled]="busy()" (click)="confirmed.emit()">
         {{ busy() ? busyLabel() : confirmLabel() }}
       </button>
-    </form>
-  </div>
+    </div>
+  </form>
 </dialog>

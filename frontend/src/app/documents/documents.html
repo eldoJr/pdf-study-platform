@@ -1,6 +1,12 @@
 <app-uploader [folderId]="current()?.id ?? null" />
 
 <p class="visually-hidden" role="status">{{ notice() }}</p>
+@if (query()) {
+  <p class="search-chip">
+    <app-icon name="search" /> Results for <strong>“{{ query() }}”</strong>
+    <button type="button" class="chip-x" (click)="clearSearch()" aria-label="Clear search"><app-icon name="close" /></button>
+  </p>
+}
 
 @if (docs.status() === 'ready' && (docs.count() || current())) {
   <div class="filter">
@@ -53,6 +59,12 @@
             </li>
           }
         </ul>
+      } @else if (query()) {
+        <div class="state">
+          <app-icon name="search" />
+          <p><strong>No documents match “{{ query() }}”</strong></p>
+          <button type="button" class="btn btn--outline btn--sm" (click)="clearSearch()">Clear search</button>
+        </div>
       } @else if (current()) {
         <div class="state">
           <app-icon name="folder" />
@@ -74,21 +86,26 @@
 </section>
 
 <!-- Native modal: focus is contained, Esc closes it, and focus returns to the trigger. -->
-<dialog #confirm class="dialog" aria-labelledby="delete-title" aria-describedby="delete-desc">
-  <h1 id="delete-title">Delete this document?</h1>
-  <p id="delete-desc">
-    “{{ pending()?.title }}” and its uploaded file will be permanently removed. This cannot be undone.
-  </p>
-  @if (deleteError(); as message) {
-    <p class="dialog-error" role="alert"><app-icon name="alert" /> {{ message }}</p>
-  }
-  <form method="dialog" class="dialog-actions">
-    <button class="btn btn--outline" value="cancel" autofocus>Cancel</button>
-    <button type="button" class="btn btn--danger" [disabled]="deleting()" (click)="confirmDelete()">
-      {{ deleting() ? 'Deleting…' : 'Delete' }}
-    </button>
+<dialog #confirm class="modal" aria-labelledby="delete-title" aria-describedby="delete-desc">
+  <form method="dialog">
+    <div class="m-head">
+      <span class="m-icon m-icon--danger"><app-icon name="trash" /></span>
+      <div class="m-title">
+        <h1 id="delete-title">Delete this document?</h1>
+        <p id="delete-desc" class="m-sub">“{{ pending()?.title }}” and its uploaded file will be permanently removed. This cannot be undone.</p>
+      </div>
+      <button class="m-close" value="cancel" aria-label="Close"><app-icon name="close" /></button>
+    </div>
+    @if (deleteError(); as message) {
+      <div class="m-body"><p class="m-error" role="alert"><app-icon name="alert" /> {{ message }}</p></div>
+    }
+    <div class="m-foot">
+      <button class="btn btn--outline btn--sm" value="cancel" autofocus>Cancel</button>
+      <button type="button" class="btn btn--danger btn--sm" [disabled]="deleting()" (click)="confirmDelete()">
+        {{ deleting() ? 'Deleting…' : 'Delete' }}
+      </button>
+    </div>
   </form>
 </dialog>
-
 <app-folder-dialog heading="New folder" submitLabel="Create folder" [busy]="folderBusy()" [error]="folderError()" (submitted)="saveFolder($event)" />
 <app-move-dialog [folders]="folders()" [busy]="moveBusy()" [error]="moveError()" (chosen)="confirmMove($event)" (newFolder)="createFolderFromMove()" />

@@ -1,12 +1,12 @@
 @switch (state()) {
   @case ('loading') {
-    <p class="note" role="status">Loading flashcards…</p>
+    <div class="note" role="status"><span class="spinner" aria-hidden="true"></span> Loading flashcards…</div>
   }
   @case ('missing') {
     <div class="note" role="alert">
       <h1>Flashcard set not found</h1>
       <p>It may have been deleted.</p>
-      <a class="btn btn--primary" routerLink="/flashcards">Back to flashcards</a>
+      <a class="btn btn--primary" routerLink="/library" [queryParams]="{ tab: 'flashcards' }">Back to flashcards</a>
     </div>
   }
   @case ('error') {
@@ -17,18 +17,32 @@
   }
   @case ('ready') {
     @if (set(); as s) {
-      <a class="back" routerLink="/flashcards"><app-icon name="back" /> Flashcards</a>
+      <header class="top">
+        <a class="back" routerLink="/library" [queryParams]="{ tab: 'flashcards' }"><app-icon name="back" /> Flashcards</a>
+        <div class="top-tools">
+          <button type="button" class="tool" (click)="shuffle()" [disabled]="finished()"><app-icon name="shuffle" /> <span>Shuffle</span></button>
+          <button type="button" class="tool" (click)="restart()"><app-icon name="refresh" /> <span>Reset</span></button>
+        </div>
+      </header>
 
-      <header class="head">
+      <div class="head">
         <h1>{{ s.title }}</h1>
         <p class="meta">
           <a [routerLink]="['/documents', s.document_id]">{{ s.document_title }}</a> · {{ range(s) }}
         </p>
-      </header>
+      </div>
 
-      <div class="progress">
-        <progress [value]="known()" [max]="total()" aria-label="Cards known"></progress>
-        <p><strong>{{ known() }}</strong> of {{ total() }} known</p>
+      <div class="progress" role="img" [attr.aria-label]="known() + ' of ' + total() + ' cards known'">
+        <ul class="segments" aria-hidden="true">
+          @for (seg of segments(); track seg.id) {
+            <li [class.known]="seg.known" [class.now]="current()?.id === seg.id"></li>
+          }
+        </ul>
+        <div class="stats" aria-hidden="true">
+          <span class="stat stat--know"><strong>{{ known() }}</strong> known</span>
+          <span class="stat"><strong>{{ queue().length }}</strong> left</span>
+          <span class="stat stat--again"><strong>{{ again() }}</strong> to review</span>
+        </div>
       </div>
 
       @if (saveError()) {
@@ -37,54 +51,84 @@
 
       @if (finished()) {
         <section class="done" aria-labelledby="done-title">
-          <span class="done-icon"><app-icon name="check" /></span>
-          <h2 id="done-title">You know all {{ total() }} cards</h2>
-          <p>Nice work. Come back later and study them again to keep them fresh.</p>
+          <div class="burst" aria-hidden="true">
+            @for (n of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]; track n) {
+              <i [style.--a.deg]="n * 30" [style.--d]="n % 3"></i>
+            }
+            <span class="ring">
+              <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" /></svg>
+              <app-icon name="check" />
+            </span>
+          </div>
+          <h2 id="done-title">Deck mastered</h2>
+          <p>You know all {{ total() }} cards{{ again() ? ', after ' + again() + ' to review along the way' : ' without a single miss' }}.</p>
           <div class="done-actions">
             <button type="button" class="btn btn--primary" (click)="restart()"><app-icon name="refresh" /> Study again</button>
-            <a class="btn btn--outline" routerLink="/flashcards">Back to flashcards</a>
+            <a class="btn btn--outline" routerLink="/library" [queryParams]="{ tab: 'flashcards' }">Back to flashcards</a>
           </div>
         </section>
-      } @else if (current(); as card) {
+      } @else {
         <section class="stage" aria-label="Study cards">
-          <p class="left">{{ queue().length }} left this round</p>
-
-          <button
-            #cardBtn
-            type="button"
-            class="card"
-            [class.is-back]="flipped()"
-            [attr.aria-label]="flipped() ? 'Answer. Press to see the question again.' : 'Question. Press to reveal the answer.'"
-            (click)="flip()"
-          >
-            <span class="side">{{ flipped() ? 'Answer' : 'Question' }}</span>
-            <span class="text">{{ flipped() ? card.back : card.front }}</span>
-            <span class="hint">{{ flipped() ? 'Press to flip back' : 'Press Space or Enter to reveal' }}</span>
-          </button>
-
-          @if (flipped() && card.page) {
-            <p class="source">
-              <a [routerLink]="['/documents', s.document_id]" [queryParams]="{ page: card.page }">See page {{ card.page }} in the document</a>
-            </p>
+          @for (card of [current()]; track card?.id) {
+            @if (card) {
+              <div
+                class="drag"
+                [class.is-dragging]="dragging()"
+                [class.exit-left]="exit() === 'left'"
+                [class.exit-right]="exit() === 'right'"
+                [style.--dx.px]="dx()"
+                [style.--lean]="lean()"
+              >
+                <span class="hint hint--learn" aria-hidden="true"><app-icon name="close" /> Still learning</span>
+                <span class="hint hint--know" aria-hidden="true">Got it <app-icon name="check" /></span>
+                <button
+                  #cardBtn
+                  type="button"
+                  class="card"
+                  [class.is-back]="flipped()"
+                  [attr.aria-label]="flipped() ? 'Answer. Press to see the question again.' : 'Question. Press to reveal the answer.'"
+                  (click)="flip()"
+                  (pointerdown)="onPointerDown($event)"
+                  (pointermove)="onPointerMove($event)"
+                  (pointerup)="onPointerEnd()"
+                  (pointercancel)="onPointerEnd()"
+                >
+                  <span class="face face--front">
+                    <span class="face-top"><span class="tag">Question</span><span class="count">{{ known() + 1 }} / {{ total() }}</span></span>
+                    <span class="text">{{ card.front }}</span>
+                    <span class="face-foot">Tap or press Space to reveal</span>
+                  </span>
+                  <span class="face face--back">
+                    <span class="face-top"><span class="tag">Answer</span><span class="count">{{ known() + 1 }} / {{ total() }}</span></span>
+                    <span class="text">{{ card.back }}</span>
+                    <span class="face-foot">Swipe or use the buttons below</span>
+                  </span>
+                </button>
+              </div>
+            }
           }
-
-          <div class="choices">
-            <button type="button" class="btn btn--outline learn" [disabled]="!flipped()" (click)="mark(false)">
-              <app-icon name="close" /> Still learning <kbd aria-hidden="true">←</kbd>
+          @if (flipped() && current()?.page) {
+            <p class="source">
+              <a [routerLink]="['/documents', s.document_id]" [queryParams]="{ page: current()!.page }">
+                <app-icon name="file" /> See page {{ current()!.page }} in the document
+              </a>
+            </p>
+          } @else {
+            <p class="source source--empty" aria-hidden="true">&nbsp;</p>
+          }
+          <div class="dock">
+            <button type="button" class="act act--learn" [disabled]="!flipped()" (click)="mark(false)">
+              <app-icon name="close" /> <span>Still learning</span> <kbd aria-hidden="true">←</kbd>
             </button>
-            <button type="button" class="btn btn--primary know" [disabled]="!flipped()" (click)="mark(true)">
-              <app-icon name="check" /> Got it <kbd aria-hidden="true">→</kbd>
+            <button type="button" class="act act--flip" (click)="flip()">
+              <app-icon name="refresh" /> <span>{{ flipped() ? 'Show question' : 'Flip' }}</span> <kbd aria-hidden="true">Space</kbd>
             </button>
-          </div>
-          <p class="tip">Flip the card first, then use the buttons or the arrow keys.</p>
-
-          <div class="tools">
-            <button type="button" class="tool" (click)="shuffle()"><app-icon name="shuffle" /> Shuffle</button>
-            <button type="button" class="tool" (click)="restart()"><app-icon name="refresh" /> Reset progress</button>
+            <button type="button" class="act act--know" [disabled]="!flipped()" (click)="mark(true)">
+              <app-icon name="check" /> <span>Got it</span> <kbd aria-hidden="true">→</kbd>
+            </button>
           </div>
         </section>
       }
-
       <p class="visually-hidden" role="status" aria-live="polite">{{ announcement() }}</p>
     }
   }

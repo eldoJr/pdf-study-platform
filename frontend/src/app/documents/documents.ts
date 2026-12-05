@@ -46,12 +46,22 @@ export class Documents implements OnInit {
   protected readonly missingFolder = computed(
     () => this.foldersApi.status() === 'ready' && this.folderParam() !== null && this.current() === null,
   );
+  /** The search text from the top bar (?q=biology). Matches the title or file name. */
+  protected readonly query = toSignal(
+    this.route.queryParamMap.pipe(map((p) => (p.get('q') ?? '').trim().toLowerCase())),
+    { initialValue: '' },
+  );
   protected readonly visible = computed(() => {
     const folder = this.current();
-    return folder ? this.docs.documents().filter((d) => d.folder_id === folder.id) : this.docs.documents();
+    const q = this.query();
+    const inFolder = folder ? this.docs.documents().filter((d) => d.folder_id === folder.id) : this.docs.documents();
+    return q ? inFolder.filter((d) => `${d.title} ${d.original_filename}`.toLowerCase().includes(q)) : inFolder;
   });
   protected readonly folderNames = computed(() => new Map(this.folders().map((f) => [f.id, f.name])));
 
+  protected clearSearch(): void {
+    this.router.navigate([], { relativeTo: this.route, queryParams: { q: null }, queryParamsHandling: 'merge' });
+  }
   protected readonly notice = signal('');
   protected readonly folderBusy = signal(false);
   protected readonly folderError = signal<string | null>(null);

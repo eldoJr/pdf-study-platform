@@ -1,5 +1,5 @@
 import { Component, ElementRef, input, output, viewChild } from '@angular/core';
-import { Icon } from '../icon/icon';
+import { Icon, IconName } from '../icon/icon';
 
 /**
  * A native modal that asks before something is deleted. The browser handles focus containment,
@@ -14,6 +14,7 @@ import { Icon } from '../icon/icon';
 export class ConfirmDialog {
   readonly heading = input.required<string>();
   readonly message = input.required<string>();
+  readonly icon = input<IconName>('trash');
   readonly confirmLabel = input('Delete');
   readonly busyLabel = input('Deleting…');
   readonly busy = input(false);

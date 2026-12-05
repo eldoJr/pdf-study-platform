@@ -5,11 +5,12 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { DocumentsService } from '../documents/documents.service';
-import { Icon } from '../shared/icon/icon';
+import { Icon, IconName } from '../shared/icon/icon';
 import { PageRange, StudyKind } from './models';
 import { StudyService } from './study.service';
 
 interface KindConfig {
+  icon: IconName;
   heading: string;
   blurb: string;
   action: string;
@@ -17,9 +18,9 @@ interface KindConfig {
 }
 
 const KINDS: Record<StudyKind, KindConfig> = {
-  summary: { heading: 'New summary', blurb: 'Get the main ideas, section by section.', action: 'Create summary', route: '/summaries' },
-  flashcards: { heading: 'New flashcards', blurb: 'Turn the key ideas into cards you can flip and review.', action: 'Create flashcards', route: '/flashcards' },
-  quiz: { heading: 'New quiz', blurb: 'Test yourself with multiple-choice and true or false questions.', action: 'Create quiz', route: '/quizzes' },
+  summary: { icon: 'book', heading: 'New summary', blurb: 'Get the main ideas, section by section.', action: 'Create summary', route: '/summaries' },
+  flashcards: { icon: 'cards', heading: 'New flashcards', blurb: 'Turn the key ideas into cards you can flip and review.', action: 'Create flashcards', route: '/flashcards' },
+  quiz: { icon: 'quiz', heading: 'New quiz', blurb: 'Test yourself with multiple-choice and true or false questions.', action: 'Create quiz', route: '/quizzes' },
 };
 
 const COUNTS: Record<'flashcards' | 'quiz', number[]> = { flashcards: [10, 15, 20, 30], quiz: [5, 10, 15, 20] };

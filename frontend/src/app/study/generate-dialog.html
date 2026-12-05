@@ -1,81 +1,99 @@
-<dialog #dlg class="modal" aria-labelledby="gen-title" (cancel)="onCancel($event)">
-  <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="body">
-    <h1 id="gen-title">{{ config().heading }}</h1>
-    <p class="blurb">{{ config().blurb }}</p>
+<dialog #dlg class="modal modal--wide" aria-labelledby="gen-title" (cancel)="onCancel($event)">
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="m-head">
+      <span class="m-icon"><app-icon [name]="config().icon" /></span>
+      <div class="m-title">
+        <h1 id="gen-title">{{ config().heading }}</h1>
+        <p class="m-sub">{{ config().blurb }}</p>
+      </div>
+      <button type="button" class="m-close" aria-label="Close" [disabled]="busy()" (click)="close()"><app-icon name="close" /></button>
+    </div>
 
-    @if (!isFixed() && docs.status() === 'ready' && !readyDocuments().length) {
-      <p class="notice">
-        You need a processed document first. <a routerLink="/documents" (click)="close()">Go to your documents</a>
-      </p>
-    } @else {
-      @if (!isFixed()) {
-        <div class="field">
-          <label for="gen-doc">Document</label>
-          <select id="gen-doc" formControlName="documentId" [attr.aria-invalid]="submitted() && selected() === null ? 'true' : null">
-            @if (docs.status() === 'loading' || docs.status() === 'idle') {
-              <option [ngValue]="null">Loading documents…</option>
-            }
-            @for (d of readyDocuments(); track d.id) {
-              <option [ngValue]="d.id">{{ d.title }}{{ d.page_count ? ' (' + d.page_count + ' pages)' : '' }}</option>
-            }
-          </select>
+    <div class="m-body">
+      @if (!isFixed() && docs.status() === 'ready' && !readyDocuments().length) {
+        <div class="empty">
+          <span class="m-icon"><app-icon name="file" /></span>
+          <p><strong>You need a processed document first</strong></p>
+          <a class="btn btn--outline btn--sm" routerLink="/library" [queryParams]="{ tab: 'documents' }" (click)="close()">Go to your documents</a>
         </div>
-      }
-
-      <fieldset class="range" [attr.aria-describedby]="'gen-range-hint'">
-        <legend>Pages <span class="optional">(optional)</span></legend>
-        <div class="range-row">
-          <div class="field">
-            <label for="gen-from">From</label>
-            <input id="gen-from" type="number" inputmode="numeric" min="1" formControlName="from" placeholder="1" />
-          </div>
-          <div class="field">
-            <label for="gen-to">To</label>
-            <input id="gen-to" type="number" inputmode="numeric" min="1" formControlName="to" [placeholder]="pageCount() ? '' + pageCount() : 'Last'" />
-          </div>
-        </div>
-        <p id="gen-range-hint" class="hint">
-          Leave empty to use the whole document{{ pageCount() ? ' (' + pageCount() + ' pages)' : '' }}.
-        </p>
-        @if (rangeError(); as message) {
-          <p class="field-error" role="alert"><app-icon name="alert" /> {{ message }}</p>
-        }
-      </fieldset>
-
-      @if (kind() === 'summary') {
-        <fieldset class="choices">
-          <legend>Length</legend>
-          <label class="choice">
-            <input type="radio" value="short" formControlName="length" />
-            <span><strong>Short</strong> A quick overview with the key points.</span>
-          </label>
-          <label class="choice">
-            <input type="radio" value="detailed" formControlName="length" />
-            <span><strong>Detailed</strong> More sections and more points to revise from.</span>
-          </label>
-        </fieldset>
       } @else {
-        <div class="field">
-          <label for="gen-count">{{ kind() === 'quiz' ? 'Number of questions' : 'Number of cards' }}</label>
-          <select id="gen-count" formControlName="count">
-            @for (n of counts(); track n) {
-              <option [ngValue]="n">{{ n }}</option>
-            }
-          </select>
-        </div>
+        @if (!isFixed()) {
+          <div class="field">
+            <label class="m-label" for="gen-doc">Document</label>
+            <select id="gen-doc" class="m-input" formControlName="documentId" [attr.aria-invalid]="submitted() && selected() === null ? 'true' : null">
+              @if (docs.status() === 'loading' || docs.status() === 'idle') {
+                <option [ngValue]="null">Loading documents…</option>
+              }
+              @for (d of readyDocuments(); track d.id) {
+                <option [ngValue]="d.id">{{ d.title }}{{ d.page_count ? ' (' + d.page_count + ' pages)' : '' }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        <fieldset class="range" aria-describedby="gen-range-hint">
+          <legend class="m-label">Pages <span class="optional">(optional)</span></legend>
+          <div class="range-row">
+            <div class="field">
+              <label class="sub-label" for="gen-from">From</label>
+              <input id="gen-from" class="m-input" type="number" inputmode="numeric" min="1" formControlName="from" placeholder="1" />
+            </div>
+            <span class="dash" aria-hidden="true">–</span>
+            <div class="field">
+              <label class="sub-label" for="gen-to">To</label>
+              <input id="gen-to" class="m-input" type="number" inputmode="numeric" min="1" formControlName="to" [placeholder]="pageCount() ? '' + pageCount() : 'Last'" />
+            </div>
+          </div>
+          <p id="gen-range-hint" class="hint">
+            Leave empty to use the whole document{{ pageCount() ? ' (' + pageCount() + ' pages)' : '' }}.
+          </p>
+          @if (rangeError(); as message) {
+            <p class="field-error" role="alert"><app-icon name="alert" /> {{ message }}</p>
+          }
+        </fieldset>
+
+        @if (kind() === 'summary') {
+          <fieldset class="choices">
+            <legend class="m-label">Length</legend>
+            <div class="choice-grid">
+              <label class="choice">
+                <input type="radio" value="short" formControlName="length" />
+                <span class="choice-title">Short</span>
+                <span class="choice-text">A quick overview with the key points.</span>
+              </label>
+              <label class="choice">
+                <input type="radio" value="detailed" formControlName="length" />
+                <span class="choice-title">Detailed</span>
+                <span class="choice-text">More sections and more points to revise from.</span>
+              </label>
+            </div>
+          </fieldset>
+        } @else {
+          <fieldset class="choices">
+            <legend class="m-label">{{ kind() === 'quiz' ? 'Number of questions' : 'Number of cards' }}</legend>
+            <div class="pills">
+              @for (n of counts(); track n) {
+                <label class="pill">
+                  <input type="radio" [value]="n" formControlName="count" />
+                  <span>{{ n }}</span>
+                </label>
+              }
+            </div>
+          </fieldset>
+        }
       }
-    }
 
-    @if (busy()) {
-      <p class="working" role="status"><span class="spinner" aria-hidden="true"></span> Reading your document and writing it up. This usually takes 5 to 15 seconds.</p>
-    }
-    @if (error(); as message) {
-      <p class="error" role="alert"><app-icon name="alert" /> {{ message }}</p>
-    }
+      @if (busy()) {
+        <p class="working" role="status"><span class="spinner" aria-hidden="true"></span> Reading your document and writing it up. This usually takes 5 to 15 seconds.</p>
+      }
+      @if (error(); as message) {
+        <p class="m-error" role="alert"><app-icon name="alert" /> {{ message }}</p>
+      }
+    </div>
 
-    <div class="actions">
-      <button type="button" class="btn btn--outline" (click)="close()" [disabled]="busy()">Cancel</button>
-      <button type="submit" class="btn btn--primary" [disabled]="busy() || (!isFixed() && !readyDocuments().length)" [attr.aria-busy]="busy()">
+    <div class="m-foot">
+      <button type="button" class="btn btn--outline btn--sm" (click)="close()" [disabled]="busy()">Cancel</button>
+      <button type="submit" class="btn btn--primary btn--sm" [disabled]="busy() || (!isFixed() && !readyDocuments().length)" [attr.aria-busy]="busy()">
         {{ busy() ? 'Generating…' : config().action }}
       </button>
     </div>

@@ -1,12 +1,12 @@
 @switch (state()) {
   @case ('loading') {
-    <p class="note" role="status">Loading summary…</p>
+    <div class="note" role="status"><span class="spinner" aria-hidden="true"></span> Loading summary…</div>
   }
   @case ('missing') {
     <div class="note" role="alert">
       <h1>Summary not found</h1>
       <p>It may have been deleted.</p>
-      <a class="btn btn--primary" routerLink="/summaries">Back to summaries</a>
+      <a class="btn btn--primary" routerLink="/library" [queryParams]="{ tab: 'summaries' }">Back to summaries</a>
     </div>
   }
   @case ('error') {
@@ -17,15 +17,18 @@
   }
   @case ('ready') {
     @if (summary(); as s) {
-      <a class="back" routerLink="/summaries"><app-icon name="back" /> Summaries</a>
+      <a class="back" routerLink="/library" [queryParams]="{ tab: 'summaries' }"><app-icon name="back" /> Summaries</a>
 
       <header class="head">
-        <div>
+        <div class="head-text">
           <h1>{{ s.title }}</h1>
-          <p class="meta">
-            <a [routerLink]="['/documents', s.document_id]">{{ s.document_title }}</a> ·
-            {{ range(s) }} · {{ s.length === 'detailed' ? 'Detailed' : 'Short' }} · {{ date(s.created_at) }}
-          </p>
+          <ul class="facts">
+            <li><app-icon name="file" /> <a [routerLink]="['/documents', s.document_id]">{{ s.document_title }}</a></li>
+            <li>{{ range(s) }}</li>
+            <li>{{ s.length === 'detailed' ? 'Detailed' : 'Short' }}</li>
+            <li>{{ readMinutes() }} min read</li>
+            <li>{{ date(s.created_at) }}</li>
+          </ul>
         </div>
         <div class="actions">
           <button type="button" class="btn btn--outline btn--sm" (click)="copy()">
@@ -38,49 +41,66 @@
       </header>
       <p class="visually-hidden" role="status">{{ copied() ? 'Summary copied to the clipboard.' : '' }}</p>
 
-      <article class="sheet">
-        <section aria-labelledby="overview-title">
-          <h2 id="overview-title" class="label">Overview</h2>
-          <p class="overview">{{ s.content.overview }}</p>
-        </section>
-
-        @for (section of s.content.sections; track section.heading) {
-          <section class="block">
-            <h2>{{ section.heading }}</h2>
-            <ul class="points">
-              @for (point of section.points; track $index) {
-                <li>{{ point }}</li>
-              }
-            </ul>
-            @if (section.pages.length) {
-              <p class="pages">
-                <span class="visually-hidden">Found on</span>
-                @for (page of section.pages; track page) {
-                  <a class="chip chip--green" [routerLink]="['/documents', s.document_id]" [queryParams]="{ page: page }" [attr.aria-label]="'Open page ' + page + ' of the document'">p. {{ page }}</a>
-                }
-              </p>
+      <div class="layout">
+        <nav class="toc" aria-label="On this page">
+          <p class="toc-title">On this page</p>
+          <ol>
+            @for (item of toc(); track item.id) {
+              <li>
+                <button type="button" [class.active]="active() === item.id" [attr.aria-current]="active() === item.id ? 'location' : null" (click)="goTo(item.id)">
+                  {{ item.label }}
+                </button>
+              </li>
             }
-          </section>
-        }
+          </ol>
+        </nav>
 
-        @if (s.content.key_terms.length) {
-          <section aria-labelledby="terms-title">
-            <h2 id="terms-title" class="label">Key terms</h2>
-            <dl class="terms">
-              @for (t of s.content.key_terms; track t.term) {
-                <div>
-                  <dt>{{ t.term }}</dt>
-                  <dd>{{ t.definition }}</dd>
-                </div>
-              }
-            </dl>
+        <article class="doc">
+          <section id="overview" data-spy class="overview" aria-labelledby="overview-title">
+            <h2 id="overview-title" class="label"><app-icon name="sparkles" /> In short</h2>
+            <p>{{ s.content.overview }}</p>
           </section>
-        }
-      </article>
+
+          @for (section of s.content.sections; track section.heading; let i = $index) {
+            <section class="block" [id]="'section-' + i" data-spy [attr.aria-labelledby]="'section-title-' + i">
+              <header class="block-head">
+                <span class="num" aria-hidden="true">{{ i + 1 < 10 ? '0' : '' }}{{ i + 1 }}</span>
+                <h2 [id]="'section-title-' + i">{{ section.heading }}</h2>
+              </header>
+              <ul class="points">
+                @for (point of section.points; track $index) {
+                  <li><span class="tick" aria-hidden="true"><app-icon name="check" /></span><span>{{ point }}</span></li>
+                }
+              </ul>
+              @if (section.pages.length) {
+                <p class="pages">
+                  <span class="pages-label">Found on</span>
+                  @for (page of section.pages; track page) {
+                    <a class="chip chip--green" [routerLink]="['/documents', s.document_id]" [queryParams]="{ page: page }" [attr.aria-label]="'Open page ' + page + ' of the document'">p. {{ page }}</a>
+                  }
+                </p>
+              }
+            </section>
+          }
+
+          @if (s.content.key_terms.length) {
+            <section id="terms" data-spy aria-labelledby="terms-title">
+              <h2 id="terms-title" class="label"><app-icon name="book" /> Key terms</h2>
+              <dl class="terms">
+                @for (t of s.content.key_terms; track t.term) {
+                  <div>
+                    <dt>{{ t.term }}</dt>
+                    <dd>{{ t.definition }}</dd>
+                  </div>
+                }
+              </dl>
+            </section>
+          }
+        </article>
+      </div>
     }
   }
 }
-
 <app-confirm-dialog
   heading="Delete this summary?"
   message="It will be removed for good. You can always create another from the document."

@@ -1,31 +1,41 @@
 <dialog #dlg class="modal" aria-labelledby="folder-title" (cancel)="onCancel($event)">
-  <form class="body" (submit)="submit($event)" novalidate>
-    <h1 id="folder-title">{{ heading() }}</h1>
-    <div class="field">
-      <label for="folder-name">Folder name</label>
-      <input
-        #name
-        id="folder-name"
-        type="text"
-        maxlength="60"
-        autocomplete="off"
-        autofocus
-        placeholder="For example, Biology 101"
-        [attr.aria-invalid]="empty() || error() ? 'true' : null"
-        aria-describedby="folder-msg"
-        (input)="empty.set(false)"
-      />
-      <p id="folder-msg" class="msg" [class.err]="empty() || error()" [attr.role]="empty() || error() ? 'alert' : null">
-        @if (empty()) {
-          <app-icon name="alert" /> Enter a folder name.
-        } @else if (error(); as message) {
-          <app-icon name="alert" /> {{ message }}
-        }
-      </p>
+  <form (submit)="submit($event)" novalidate>
+    <div class="m-head">
+      <span class="m-icon"><app-icon name="folder" /></span>
+      <div class="m-title">
+        <h1 id="folder-title">{{ heading() }}</h1>
+        <p class="m-sub">Folders keep related documents together.</p>
+      </div>
+      <button type="button" class="m-close" aria-label="Close" [disabled]="busy()" (click)="close()"><app-icon name="close" /></button>
     </div>
-    <div class="actions">
-      <button type="button" class="btn btn--outline" [disabled]="busy()" (click)="close()">Cancel</button>
-      <button type="submit" class="btn btn--primary" [disabled]="busy()">{{ busy() ? 'Saving…' : submitLabel() }}</button>
+    <div class="m-body">
+      <div class="field">
+        <label class="m-label" for="folder-name">Folder name</label>
+        <input
+          #name
+          id="folder-name"
+          class="m-input"
+          type="text"
+          maxlength="60"
+          autocomplete="off"
+          autofocus
+          placeholder="For example, Biology 101"
+          [attr.aria-invalid]="empty() || error() ? 'true' : null"
+          aria-describedby="folder-msg"
+          (input)="empty.set(false)"
+        />
+        <p id="folder-msg" class="msg" [class.err]="empty() || error()" [attr.role]="empty() || error() ? 'alert' : null">
+          @if (empty()) {
+            <app-icon name="alert" /> Enter a folder name.
+          } @else if (error(); as message) {
+            <app-icon name="alert" /> {{ message }}
+          }
+        </p>
+      </div>
+    </div>
+    <div class="m-foot">
+      <button type="button" class="btn btn--outline btn--sm" [disabled]="busy()" (click)="close()">Cancel</button>
+      <button type="submit" class="btn btn--primary btn--sm" [disabled]="busy()">{{ busy() ? 'Saving…' : submitLabel() }}</button>
     </div>
   </form>
 </dialog>

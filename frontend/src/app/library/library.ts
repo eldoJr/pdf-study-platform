@@ -22,9 +22,9 @@ interface Tab {
 
 const TABS: Tab[] = [
   { id: 'documents', label: 'Documents', icon: 'file', prompt: 'Upload a PDF', action: 'Upload' },
-  { id: 'flashcards', label: 'Flashcards', icon: 'layers', prompt: 'Create a flashcard set', action: 'Create' },
+  { id: 'flashcards', label: 'Flashcards', icon: 'cards', prompt: 'Create a flashcard set', action: 'Create' },
   { id: 'quizzes', label: 'Quizzes', icon: 'quiz', prompt: 'Create a quiz', action: 'Create' },
-  { id: 'summaries', label: 'Summaries', icon: 'file', prompt: 'Create a summary', action: 'Create' },
+  { id: 'summaries', label: 'Summaries', icon: 'book', prompt: 'Create a summary', action: 'Create' },
   { id: 'folders', label: 'Folders', icon: 'folder', prompt: 'Create a folder', action: 'Create' },
 ];
 

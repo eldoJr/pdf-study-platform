@@ -1,10 +1,15 @@
-<h1>Your library</h1>
+<header class="head">
+  <h1>Your library</h1>
+  <p class="lead">Your documents and everything you have made from them.</p>
+</header>
 
 <nav aria-label="Library sections">
   <ul class="pills">
     @for (t of tabs; track t.id) {
       <li>
-        <a class="pill" routerLink="/library" [queryParams]="{ tab: t.id }" [attr.aria-current]="tabId() === t.id ? 'page' : null">{{ t.label }}</a>
+        <a class="pill" routerLink="/library" [queryParams]="{ tab: t.id }" [attr.aria-current]="tabId() === t.id ? 'page' : null">
+          <app-icon [name]="t.icon" /> {{ t.label }}
+        </a>
       </li>
     }
   </ul>

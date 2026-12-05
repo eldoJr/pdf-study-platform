@@ -1,7 +1,9 @@
-
 @switch (state()) {
   @case ('loading') {
-    <p class="muted" role="status">Loading your flashcards…</p>
+    <ul class="lib-grid" aria-hidden="true">
+      @for (n of [1, 2, 3]; track n) { <li class="skeleton"></li> }
+    </ul>
+    <p class="visually-hidden" role="status">Loading your flashcards…</p>
   }
   @case ('error') {
     <div class="banner-error" role="alert">
@@ -11,40 +13,66 @@
   }
   @case ('ready') {
     @if (items().length) {
-      <ul class="lib-grid">
-        @for (s of items(); track s.id) {
-          <li class="lib-card">
-            <div class="tags">
-              <span class="chip" [class.chip--green]="s.total > 0 && s.known === s.total">
-                {{ s.total > 0 && s.known === s.total ? 'All learned' : s.total + ' cards' }}
-              </span>
-              <span class="chip">{{ range(s) }}</span>
-            </div>
-            <h2><a class="stretch" [routerLink]="['/flashcards', s.id]">{{ s.title }}</a></h2>
-            <div class="progress-wrap">
-              <progress [value]="s.known" [max]="s.total || 1" [attr.aria-label]="'Cards known in ' + s.title"></progress>
-              <span class="progress-text">{{ s.known }} of {{ s.total }} known</span>
-            </div>
-            <div class="foot">
-              <span class="meta">{{ s.document_title }} · {{ date(s.created_at) }}</span>
-              <button type="button" class="icon-btn icon-btn--danger above" [attr.aria-label]="'Delete ' + s.title" (click)="askToDelete(s)">
-                <app-icon name="trash" />
-              </button>
-            </div>
-          </li>
-        }
-      </ul>
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Filter flashcard sets">
+          @for (f of filters(); track f.id) {
+            <button type="button" class="seg-btn" [attr.aria-pressed]="filter() === f.id" (click)="filter.set(f.id)">
+              {{ f.label }} <span class="seg-count">{{ f.count }}</span>
+            </button>
+          }
+        </div>
+        <div class="sort">
+          <label for="fc-sort">Sort by</label>
+          <select id="fc-sort" (change)="sort.set($any($event.target).value)">
+            <option value="recent" [selected]="sort() === 'recent'">Newest</option>
+            <option value="name" [selected]="sort() === 'name'">Name (A to Z)</option>
+            <option value="progress" [selected]="sort() === 'progress'">Most learned</option>
+          </select>
+        </div>
+      </div>
+      @if (visible().length) {
+        <ul class="lib-grid">
+          @for (s of visible(); track s.id) {
+            <li class="lib-card deck" [class.learned]="isLearned(s)">
+              <div class="deck-top">
+                <span class="deck-icon"><app-icon name="cards" /></span>
+                <span class="chip" [class.chip--green]="isLearned(s)">
+                  {{ isLearned(s) ? 'All learned' : s.total + ' cards' }}
+                </span>
+                <button type="button" class="icon-btn icon-btn--danger above" [attr.aria-label]="'Delete ' + s.title" (click)="askToDelete(s)">
+                  <app-icon name="trash" />
+                </button>
+              </div>
+              <h2><a class="stretch" [routerLink]="['/flashcards', s.id]">{{ s.title }}</a></h2>
+              <p class="meta">{{ s.document_title }} · {{ range(s) }}</p>
+              <div class="progress-wrap">
+                <progress [value]="s.known" [max]="s.total || 1" [attr.aria-label]="'Cards known in ' + s.title"></progress>
+                <span class="progress-text">{{ s.known }} of {{ s.total }} known · {{ percent(s) }}%</span>
+              </div>
+              <div class="foot">
+                <span class="meta">Created {{ date(s.created_at) }}</span>
+                <span class="go">{{ cta(s) }} <app-icon name="arrow" /></span>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="empty-state">
+          <h2>No sets here</h2>
+          <p>No flashcard sets match this filter.</p>
+          <button type="button" class="btn btn--outline btn--sm" (click)="filter.set('all')">Show all sets</button>
+        </div>
+      }
     } @else {
       <div class="empty-state">
-        <span class="empty-icon"><app-icon name="layers" /></span>
-        <h2>No flashcards yet</h2>
+        <div class="stack" aria-hidden="true"><span></span><span></span><span><app-icon name="cards" /></span></div>
+        <h2>You have no sets yet</h2>
         <p>Choose a document and we will turn its key ideas into cards. Mark what you know, and the rest keep coming back until you do.</p>
-        <button type="button" class="btn btn--primary" (click)="create()"><app-icon name="plus" /> Create your first set</button>
+        <button type="button" class="btn btn--primary" (click)="create()"><app-icon name="plus" /> Create a set</button>
       </div>
     }
   }
 }
-
 <app-generate-dialog />
 <app-confirm-dialog
   heading="Delete this flashcard set?"

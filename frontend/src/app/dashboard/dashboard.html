@@ -1,7 +1,15 @@
-<header class="page-head">
-  <p class="eyebrow">{{ greeting }}</p>
-  <h1>Welcome back, {{ firstName() }}</h1>
-  <p class="lead">Here is what is in your library.</p>
+<header class="hero">
+  <div class="hero-text">
+    <p class="eyebrow">{{ greeting }}</p>
+    <h1>Welcome back, {{ firstName() }}</h1>
+    <p class="lead">Pick up where you left off, or turn a new PDF into a study session.</p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn--light btn--sm" routerLink="/library" [queryParams]="{ tab: 'documents' }">
+      <app-icon name="upload" /> Upload a PDF
+    </a>
+    <a class="btn btn--outline-light btn--sm" routerLink="/library">Open library</a>
+  </div>
 </header>
 
 @if (docs.status() === 'error') {
@@ -26,33 +34,71 @@
 </section>
 
 <section aria-labelledby="tools-title">
-  <h2 id="tools-title" class="tools-title">Study tools</h2>
+  <div class="block-head">
+    <h2 id="tools-title">Study tools</h2>
+  </div>
   <ul class="tools">
-    @for (t of tools(); track t.path) {
+    @for (t of tools(); track t.tab) {
       <li class="tool">
         <span class="tool-icon"><app-icon [name]="t.icon" /></span>
         <div class="tool-text">
-          <h3><a [routerLink]="t.path" class="stretch">{{ t.label }}</a></h3>
+          <h3><a routerLink="/library" [queryParams]="{ tab: t.tab }" class="stretch">{{ t.label }}</a></h3>
           <p>{{ t.line }}</p>
         </div>
+        @if (t.progress !== null) {
+          <div class="bar" role="img" [attr.aria-label]="t.progress + ' percent'">
+            <span [style.inline-size.%]="t.progress"></span>
+          </div>
+        }
         <span class="tool-cta">{{ t.cta }} <app-icon name="arrow" /></span>
       </li>
     }
   </ul>
 </section>
 
+@if (sets().length) {
+  <section class="carousel" aria-roledescription="carousel" aria-labelledby="sets-title">
+    <div class="block-head">
+      <h2 id="sets-title">Try out these flashcard sets</h2>
+      <div class="car-controls">
+        <button type="button" class="car-btn" aria-label="Previous flashcard sets" [attr.aria-disabled]="atStart()" (click)="slide(-1)">
+          <app-icon name="back" />
+        </button>
+        <button type="button" class="car-btn" aria-label="Next flashcard sets" [attr.aria-disabled]="atEnd()" (click)="slide(1)">
+          <app-icon name="arrow" />
+        </button>
+      </div>
+    </div>
+    <ul class="car-track" #track tabindex="0" aria-label="Flashcard sets" (scroll)="syncEdges()">
+      @for (s of sets(); track s.id; let i = $index) {
+        <li class="set" role="group" aria-roledescription="slide" [attr.aria-label]="i + 1 + ' of ' + sets().length">
+          <span class="chip" [class.chip--green]="s.total > 0 && s.known === s.total">
+            {{ s.total > 0 && s.known === s.total ? 'All learned' : s.total + ' cards' }}
+          </span>
+          <h3><a class="stretch" [routerLink]="['/flashcards', s.id]">{{ s.title }}</a></h3>
+          <p class="set-doc">{{ s.document_title }}</p>
+          <div class="set-progress">
+            <progress [value]="s.known" [max]="s.total || 1" [attr.aria-label]="'Cards known in ' + s.title"></progress>
+            <span>{{ s.known }} of {{ s.total }} known</span>
+          </div>
+          <span class="tool-cta">Study now <app-icon name="arrow" /></span>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
 <div class="columns">
   <section class="recent" aria-labelledby="recent-title">
     <div class="block-head">
       <h2 id="recent-title">Recent documents</h2>
       @if (docs.count()) {
-        <a routerLink="/documents" class="more">View all</a>
+        <a routerLink="/library" [queryParams]="{ tab: 'documents' }" class="more">View all</a>
       }
     </div>
-
     @if (docs.status() === 'ready' && !docs.count()) {
       <div class="empty">
-        <span class="empty-icon"><app-icon name="folder" /></span>
+        <span class="empty-icon"><app-icon name="library" /></span>
         <p><strong>Your library is empty</strong></p>
         <p class="muted">Upload a PDF to see it here.</p>
       </div>
@@ -64,9 +110,10 @@
       </ul>
     }
   </section>
-
   <section class="add" aria-labelledby="add-title">
-    <h2 id="add-title">Add a document</h2>
-    <app-uploader />
+    <div class="block-head">
+      <h2 id="add-title">Add a document</h2>
+    </div>
+    <app-uploader variant="zone" />
   </section>
 </div>

@@ -1,17 +1,96 @@
 <a class="skip-link" href="#main">Skip to main content</a>
+<div class="shell" [class.nav-open]="navOpen()">
+  <header class="topbar">
+    <div class="left">
+    <button
+      type="button"
+      class="icon-btn"
+      aria-controls="side-nav"
+      [attr.aria-expanded]="navOpen()"
+      (click)="toggleNav()"
+    >
+      <app-icon name="menu" />
+      <span class="sr-only">{{ navOpen() ? 'Close navigation' : 'Open navigation' }}</span>
+    </button>
 
-<div class="shell">
-  <aside class="side">
     <a class="logo" routerLink="/dashboard" [attr.aria-label]="brand + ' dashboard'">
-      <app-logo [onDark]="true" />
+      <app-logo />
       <span>{{ brand }}</span>
     </a>
+    </div>
 
+    <div class="center">
+    <form class="search" role="search" (submit)="search($event, q)">
+      <app-icon name="search" />
+      <input #q type="search" name="q" placeholder="Search your documents" aria-label="Search your documents" autocomplete="off" />
+    </form>
+
+      <button
+        type="button"
+        class="add-btn"
+        id="create-trigger"
+        popovertarget="create-menu"
+        aria-controls="create-menu"
+      >
+        <app-icon name="plus" />
+        <span class="sr-only">Create</span>
+      </button>
+      <div id="create-menu" class="pop pop--create" popover="auto" #createMenu aria-label="Create">
+        <ul (click)="closePopover(createMenu)">
+          @for (item of createItems; track item.label) {
+            <li>
+              <a [routerLink]="item.path" [queryParams]="item.query">
+                <app-icon [name]="item.icon" />
+                <span>{{ item.label }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
+    </div>
+
+    <div class="right">
+      <button
+        type="button"
+        class="avatar-btn"
+        id="account-trigger"
+        popovertarget="account-menu"
+        aria-controls="account-menu"
+      >
+        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+        <span class="sr-only">Account</span>
+      </button>
+      <div id="account-menu" class="pop pop--account" popover="auto" #accountMenu aria-label="Account">
+        <div class="who">
+          <p class="name">{{ user()?.name }}</p>
+          <p class="email">{{ user()?.email }}</p>
+        </div>
+        <ul (click)="closePopover(accountMenu)">
+          <li>
+            <a routerLink="/settings">
+              <app-icon name="settings" />
+              <span>Settings</span>
+            </a>
+          </li>
+          <li>
+            <button type="button" (click)="signOut()">
+              <app-icon name="logout" />
+              <span>Sign out</span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <button type="button" class="scrim" tabindex="-1" aria-label="Close navigation" (click)="navOpen.set(false)"></button>
+
+  <aside id="side-nav" class="side" [attr.inert]="navOpen() ? null : ''">
     <nav class="nav" aria-label="Main">
       <ul>
-        @for (link of links; track link.path) {
+        @for (link of links; track link.label) {
           <li>
-            <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+            <a [routerLink]="link.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
               <app-icon [name]="link.icon" />
               <span>{{ link.label }}</span>
             </a>
@@ -20,23 +99,48 @@
       </ul>
     </nav>
 
-    <div class="account">
-      <span class="avatar" aria-hidden="true">{{ initials() }}</span>
-      <div class="who">
-        <p class="name">{{ user()?.name }}</p>
-        <p class="email">{{ user()?.email }}</p>
-      </div>
-      <div class="account-actions">
-        <a class="account-btn" routerLink="/settings" routerLinkActive="active" ariaCurrentWhenActive="page">
-          <app-icon name="settings" />
-          <span class="account-label">Settings</span>
-        </a>
-        <button type="button" class="account-btn" (click)="signOut()">
-          <app-icon name="logout" />
-          <span class="account-label">Sign out</span>
-        </button>
-      </div>
-    </div>
+    <nav class="nav" aria-labelledby="start-heading">
+      <h2 id="start-heading">Start here</h2>
+      <ul>
+        @for (link of startLinks; track link.label) {
+          <li>
+            <a [routerLink]="link.path" [queryParams]="link.query" [class.active]="isTab(link.query.tab)" [attr.aria-current]="isTab(link.query.tab) ? 'page' : null">
+              <app-icon [name]="link.icon" />
+              <span>{{ link.label }}</span>
+            </a>
+          </li>
+        }
+        @for (item of soonLinks; track item.label) {
+          <li>
+            <span class="soon" aria-disabled="true">
+              <app-icon [name]="item.icon" />
+              <span>{{ item.label }}</span>
+              <span class="badge">Soon</span>
+            </span>
+          </li>
+        }
+      </ul>
+    </nav>
+
+    <nav class="nav folders" aria-labelledby="folders-heading">
+      <h2 id="folders-heading">Your folders</h2>
+      <ul>
+        @for (f of foldersApi.folders(); track f.id) {
+          <li>
+            <a routerLink="/library" [queryParams]="{ tab: 'documents', folder: f.id }">
+              <app-icon name="folder" />
+              <span class="fname">{{ f.name }}</span>
+            </a>
+          </li>
+        }
+        <li>
+          <a routerLink="/library" [queryParams]="{ tab: 'folders', new: 1 }">
+            <app-icon name="plus" />
+            <span class="fname">New folder</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
   </aside>
 
   <main id="main" class="content">

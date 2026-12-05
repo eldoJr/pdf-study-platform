@@ -25,6 +25,8 @@ export class Uploader {
   private readonly docs = inject(DocumentsService);
   /** Files go into this folder. Leave null to upload to the unfiled library. */
   readonly folderId = input<number | null>(null);
+  /** 'banner' is the compact row used in the library. 'zone' is a large drop area. */
+  readonly variant = input<'banner' | 'zone'>('banner');
   private nextKey = 1;
 
   protected readonly maxMb = MAX_UPLOAD_BYTES / (1024 * 1024);
@@ -50,6 +52,11 @@ export class Uploader {
     this.dragging.set(true);
   }
 
+  protected onDragLeave(event: DragEvent): void {
+    // Moving over a child of the drop area also fires dragleave; only clear when truly leaving.
+    const next = event.relatedTarget as Node | null;
+    if (!next || !(event.currentTarget as HTMLElement).contains(next)) this.dragging.set(false);
+  }
   protected clearFinished(): void {
     this.items.update((items) => items.filter((i) => i.state === 'uploading'));
   }

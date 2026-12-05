@@ -141,4 +141,8 @@ Documents can be grouped into folders on the Documents page. A document is in at
 
 - `GET/POST /api/folders`, `PATCH/DELETE /api/folders/{id}`. Names are 1 to 60 characters and unique per user, ignoring case. The limit is `MAX_FOLDERS` (default 50).
 - `PATCH /api/documents/{id}` with `{"folder_id": <id or null>}` moves a document. `POST /api/documents?folder_id=` uploads straight into a folder.
-- A folder is opened with `/documents?folder=<id>`.
+- A folder is opened with `/library?tab=documents&folder=<id>`.
+
+## Your library
+
+Documents, flashcards, quizzes, summaries and folders live on one page, `/library`, with the tab in the address (`?tab=documents|flashcards|quizzes|summaries|folders`). The old `/documents`, `/flashcards`, `/quizzes` and `/summaries` list URLs redirect to the matching tab. Detail pages such as `/documents/:id` are unchanged. The sidebar lists your folders and has a "New folder" link.

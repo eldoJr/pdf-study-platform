@@ -45,7 +45,19 @@ const PATHS = {
   user: 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
 } as const;
 
-export type IconName = keyof typeof PATHS;
+
+/** Solid (filled) icons. They are drawn with fill instead of the outline stroke. */
+const FILLED = {
+  library:
+    'M5 3.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h11.681c.858 0 1.62-.55 1.89-1.367l2.325-7c.43-1.296-.53-2.633-1.89-2.633H18.5V8a2 2 0 0 0-2-2h-4.18L9.343 3.873A2 2 0 0 0 8.18 3.5zm11.5 6V8h-4.18a2 2 0 0 1-1.162-.373L8.18 5.5H5v10.673l1.762-5.305A1.99 1.99 0 0 1 8.652 9.5zm-10.172 9H16.68l2.325-7H8.652z',
+  cards:
+    'm20 5.175.825.4q.776.325 1.05 1.112A2.04 2.04 0 0 1 21.8 8.25l-1.8 3.9zM16 3q.825 0 1.413.6.587.6.587 1.425V11l-2.675-7.35a3 3 0 0 1-.125-.337.9.9 0 0 0-.175-.313zm-5.15.125a2 2 0 0 1 1.55.075q.775.35 1.05 1.125l4.425 12.225q.275.776-.075 1.537a1.9 1.9 0 0 1-1.125 1.038l-7.525 2.75a1.97 1.97 0 0 1-1.537-.075 1.9 1.9 0 0 1-1.038-1.125L2.125 8.45A1.97 1.97 0 0 1 2.2 6.913a1.9 1.9 0 0 1 1.125-1.038zM11.55 5 4 7.75 8.475 20 16 17.25z',
+  games:
+    'M9 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0m2 0a4 4 0 1 1-8 0 4 4 0 0 1 8 0m2.5-2.5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1zm-9 9a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1zm8.96-.194a1.01 1.01 0 0 1 1.448 0L17 15.441l2.092-2.135a1.01 1.01 0 0 1 1.448 0c.4.408.4 1.07 0 1.478l-2.092 2.134 2.252 2.298c.4.408.4 1.07 0 1.478a1.01 1.01 0 0 1-1.448 0L17 18.396l-2.252 2.298a1.01 1.01 0 0 1-1.448 0 1.06 1.06 0 0 1 0-1.478l2.252-2.298-2.091-2.134a1.06 1.06 0 0 1 0-1.478Z',
+  practiceTest:
+    'M9.285 4.303 5.167 8.45 3.715 7.29A.95.95 0 0 0 3 7a.95.95 0 0 0-.715.29 1 1 0 0 0-.281.736q0 .447.28.736l2.194 1.923a.967.967 0 0 0 1.43 0l4.807-4.883q.282-.315.281-.737 0-.42-.28-.736A1 1 0 0 0 10 4.001a.92.92 0 0 0-.715.302M21 9q.424 0 .713-.287A.97.97 0 0 0 22 8a.97.97 0 0 0-.287-.713A.97.97 0 0 0 21 7h-7a.97.97 0 0 0-.712.287A.97.97 0 0 0 13 8q0 .424.288.713Q13.575 9 14 9zm0 9q.424 0 .713-.288A.97.97 0 0 0 22 17a.97.97 0 0 0-.287-.712A.97.97 0 0 0 21 16h-7a.97.97 0 0 0-.712.288A.97.97 0 0 0 13 17q0 .424.288.712.287.288.712.288zm-15.833-.55 4.118-4.147A.92.92 0 0 1 10 13q.409.014.715.33.282.315.281.735t-.28.737l-4.808 4.883a.967.967 0 0 1-1.43 0l-2.193-1.923a1 1 0 0 1-.281-.736q0-.447.28-.736A.95.95 0 0 1 3 16q.435 0 .715.29z',
+} as const;
+export type IconName = keyof typeof PATHS | keyof typeof FILLED;
 
 /** Decorative inline icon. Pair with visible text or an aria-label on the parent. */
 @Component({
@@ -59,11 +71,16 @@ export type IconName = keyof typeof PATHS;
   template: `
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
          stroke-linecap="round" stroke-linejoin="round" focusable="false">
-      <path [attr.d]="d()" />
+      @if (solid()) {
+        <path [attr.d]="solid()" fill="currentColor" stroke="none" fill-rule="evenodd" clip-rule="evenodd" />
+      } @else {
+        <path [attr.d]="d()" />
+      }
     </svg>
   `,
 })
 export class Icon {
   readonly name = input.required<IconName>();
-  protected readonly d = computed(() => PATHS[this.name()]);
+  protected readonly solid = computed(() => FILLED[this.name() as keyof typeof FILLED] ?? null);
+  protected readonly d = computed(() => PATHS[this.name() as keyof typeof PATHS]);
 }
