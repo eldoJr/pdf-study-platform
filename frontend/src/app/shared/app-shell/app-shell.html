@@ -85,6 +85,8 @@
 
   <button type="button" class="scrim" tabindex="-1" aria-label="Close navigation" (click)="navOpen.set(false)"></button>
 
+  <div class="wm" aria-hidden="true"></div>
+
   <aside id="side-nav" class="side" [attr.inert]="navOpen() ? null : ''">
     <nav class="nav" aria-label="Main">
       <ul>
@@ -110,6 +112,18 @@
             </a>
           </li>
         }
+        <li>
+          <a routerLink="/challenges" routerLinkActive="active" ariaCurrentWhenActive="page">
+            <app-icon name="games" />
+            <span>Challenges</span>
+          </a>
+        </li>
+        <li>
+          <a routerLink="/mock-exams" routerLinkActive="active" ariaCurrentWhenActive="page">
+            <app-icon name="practiceTest" />
+            <span>Mock exams</span>
+          </a>
+        </li>
         @for (item of soonLinks; track item.label) {
           <li>
             <span class="soon" aria-disabled="true">

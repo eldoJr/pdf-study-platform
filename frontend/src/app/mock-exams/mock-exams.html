@@ -1,0 +1,148 @@
+<header class="head">
+  <div>
+    <h1>Practice tests</h1>
+    <p class="lead">Generate a timed test from one or more of your documents.</p>
+  </div>
+  <input class="visually-hidden" id="pt-upload" type="file" accept="application/pdf,.pdf" multiple (change)="onPick($event)" />
+  <label class="btn btn--primary btn--sm" for="pt-upload"><app-icon name="upload" /> Upload PDF</label>
+</header>
+
+@if (uploading(); as u) {
+  <div class="upload-bar" role="status">
+    <app-icon name="upload" />
+    <span class="u-name">Uploading {{ u.name }}</span>
+    <progress [value]="u.percent" max="100" [attr.aria-label]="'Uploading ' + u.name"></progress>
+    <span class="u-pct">{{ u.percent }}%</span>
+  </div>
+}
+@if (uploadError(); as message) {
+  <p class="banner-error" role="alert"><app-icon name="alert" /> {{ message }}</p>
+}
+
+<section
+  class="builder"
+  [class.dragging]="dragging()"
+  aria-labelledby="pick-title"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave($event)"
+  (drop)="onDrop($event)"
+>
+  <div class="steps" aria-hidden="true">
+    <span class="step step--on"><b>1</b> Choose documents</span>
+    <i></i>
+    <span class="step"><b>2</b> Customize</span>
+    <i></i>
+    <span class="step"><b>3</b> Take the test</span>
+  </div>
+
+  <div class="b-head">
+    <div>
+      <h2 id="pick-title">Choose documents</h2>
+      <p class="sub">Pick up to {{ maxDocuments }}. Questions are written from what they say.</p>
+    </div>
+    @if (docs.count() > 4) {
+      <div class="find">
+        <app-icon name="search" />
+        <input type="search" placeholder="Find a document" aria-label="Find a document" [value]="query()" (input)="query.set($any($event.target).value)" />
+      </div>
+    }
+  </div>
+
+  @switch (docs.status()) {
+    @case ('error') {
+      <div class="banner-error" role="alert">
+        <app-icon name="alert" /> We could not load your documents.
+        <button type="button" class="retry" (click)="docs.load()">Try again</button>
+      </div>
+    }
+    @case ('ready') {
+      @if (docs.count()) {
+        <ul class="docs">
+          @for (d of visible(); track d.id) {
+            <li>
+              <label class="doc" [class.on]="isSelected(d)" [class.off]="!canPick(d)" [attr.data-status]="d.status">
+                <input type="checkbox" [checked]="isSelected(d)" [disabled]="!canPick(d)" (change)="toggle(d)" />
+                <span class="doc-thumb" aria-hidden="true">
+                  <span class="fold"></span>
+                  <span class="pdf">PDF</span>
+                </span>
+                <span class="doc-text">
+                  <span class="doc-title">{{ d.title }}</span>
+                  <span class="doc-meta">
+                    @if (d.status === 'processing') { <span class="spin" aria-hidden="true"></span> }
+                    {{ statusLabel(d) }}
+                  </span>
+                </span>
+                <span class="tick" aria-hidden="true"><app-icon name="check" /></span>
+              </label>
+            </li>
+          } @empty {
+            <li class="none">No documents match “{{ query() }}”.</li>
+          }
+        </ul>
+        <p class="drop-hint"><app-icon name="upload" /> Drop PDFs anywhere in this box to upload them.</p>
+      } @else {
+        <div class="empty">
+          <span class="empty-icon"><app-icon name="upload" /></span>
+          <h3>Upload your first document</h3>
+          <p>Drop a PDF here or use the button. Once it's processed, you can build a test from it.</p>
+          <label class="btn btn--primary btn--sm" for="pt-upload"><app-icon name="upload" /> Upload PDF</label>
+        </div>
+      }
+    }
+    @default {
+      <ul class="docs" aria-hidden="true">
+        @for (n of [1, 2, 3, 4]; track n) { <li class="skeleton"></li> }
+      </ul>
+    }
+  }
+
+  <div class="b-foot">
+    <div class="chosen">
+      @if (chosen().length) {
+        <ul class="chips">
+          @for (d of chosen(); track d.id) {
+            <li><span>{{ d.title }}</span><button type="button" [attr.aria-label]="'Remove ' + d.title" (click)="toggle(d)"><app-icon name="close" /></button></li>
+          }
+        </ul>
+        <button type="button" class="link" (click)="clear()">Clear</button>
+      } @else {
+        <p class="sub">No documents selected yet.</p>
+      }
+    </div>
+    <button type="button" class="btn btn--primary btn--sm" [disabled]="!chosen().length" (click)="generate()">
+      <app-icon name="sparkles" /> Generate test
+    </button>
+  </div>
+</section>
+
+<section class="recent" aria-labelledby="recent-title">
+  <h2 id="recent-title">Recent tests</h2>
+  @if (recent().length) {
+    <ul class="r-list">
+      @for (r of recent(); track r.at) {
+        <li>
+          <button type="button" class="r-row" (click)="reopen(r)">
+            <span class="r-score r-score--{{ level(r.percent) }}">{{ r.percent }}%</span>
+            <span class="r-text">
+              <span class="r-title">{{ r.title }}</span>
+              <span class="r-meta">{{ r.score }} / {{ r.questions }} correct · {{ minutes(r.seconds) }} · {{ date(r.at) }}</span>
+            </span>
+            <span class="r-go">Retake <app-icon name="arrow" /></span>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="r-empty">Tests you finish show up here, so you can retake them.</p>
+  }
+</section>
+
+<app-customize-dialog
+  [bank]="bank()"
+  [phase]="phase()"
+  [error]="genError()"
+  [pending]="pending()"
+  [initial]="initial()"
+  (retry)="retry()"
+/>

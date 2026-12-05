@@ -1,0 +1,109 @@
+<header class="head">
+  <h1>Challenges</h1>
+  <p class="lead">Turn revision into a game. Pick a flashcard set, then choose an activity.</p>
+</header>
+
+@switch (state()) {
+  @case ('loading') {
+    <p class="muted" role="status">Loading your flashcard sets…</p>
+  }
+  @case ('error') {
+    <div class="banner-error" role="alert">
+      <app-icon name="alert" /> We could not load your flashcard sets.
+      <button type="button" class="retry" (click)="load()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    @if (!sets().length) {
+      <div class="empty-state">
+        <span class="empty-icon"><app-icon name="cards" /></span>
+        <h2>Create a flashcard set first</h2>
+        <p>Challenges play on your flashcards. Make a set from any document and come back here.</p>
+        <a class="btn btn--primary btn--sm" routerLink="/library" [queryParams]="{ tab: 'flashcards' }">Go to flashcards</a>
+      </div>
+    } @else {
+      <div class="picker">
+        <label for="set-pick">Play with</label>
+        <select id="set-pick" (change)="chosenId.set(+$any($event.target).value)">
+          @for (s of sets(); track s.id) {
+            <option [value]="s.id" [selected]="chosen()?.id === s.id">{{ s.title }} ({{ s.total }} cards)</option>
+          }
+        </select>
+      </div>
+      @if (!playable()) {
+        <p class="warn" role="status"><app-icon name="alert" /> This set has fewer than 3 cards. Pick a bigger set to play.</p>
+      }
+
+      <h2 class="section-title">Choose a new activity</h2>
+      <ul class="games">
+        <!-- Match: playable -->
+        <li class="game" [class.game--off]="!playable()">
+          <h3>Match</h3>
+          <p>Match every term with its definition as fast as you can.</p>
+          <div class="art art--match" aria-hidden="true">
+            <svg viewBox="0 0 200 112" preserveAspectRatio="xMidYMid slice">
+              <rect width="200" height="112" fill="#a7f3d0" />
+              <g transform="rotate(-8 60 56)">
+                <rect x="20" y="14" width="68" height="84" rx="10" fill="#fff" />
+                <g fill="#047857"><circle cx="48" cy="42" r="10" /><circle cx="62" cy="42" r="10" /><circle cx="48" cy="56" r="10" /><circle cx="62" cy="56" r="10" /></g>
+              </g>
+              <g transform="rotate(9 150 56)">
+                <rect x="118" y="10" width="58" height="92" rx="12" fill="#064e3b" />
+                <g fill="#fff"><rect x="128" y="30" width="38" height="6" rx="3" /><rect x="128" y="44" width="38" height="6" rx="3" /><rect x="128" y="58" width="26" height="6" rx="3" /></g>
+              </g>
+            </svg>
+          </div>
+          @if (chosen(); as set) {
+            @if (playable()) {
+              <a class="stretch" [routerLink]="['/challenges/match', set.id]" aria-label="Play Match"></a>
+            }
+          }
+          <span class="badge badge--play">Play</span>
+        </li>
+
+        <li class="game game--soon">
+          <h3>Speed run</h3>
+          <p>Race the clock through your cards and build a streak.</p>
+          <div class="art" aria-hidden="true">
+            <svg viewBox="0 0 200 112" preserveAspectRatio="xMidYMid slice">
+              <rect width="200" height="112" fill="#022c22" />
+              <circle cx="100" cy="56" r="34" fill="none" stroke="#064e3b" stroke-width="10" />
+              <path d="M100 22a34 34 0 0 1 29 52" fill="none" stroke="#34d399" stroke-width="10" stroke-linecap="round" />
+              <path d="M104 40 88 60h11l-3 16 16-21h-11z" fill="#fbbf24" />
+            </svg>
+          </div>
+          <span class="badge">Soon</span>
+        </li>
+
+        <li class="game game--soon">
+          <h3>Memory</h3>
+          <p>Flip tiles to find each term and definition pair.</p>
+          <div class="art" aria-hidden="true">
+            <svg viewBox="0 0 200 112" preserveAspectRatio="xMidYMid slice">
+              <rect width="200" height="112" fill="#67e8f9" />
+              <g>
+                <rect x="14" y="12" width="36" height="36" rx="9" fill="#fff" /><rect x="58" y="12" width="36" height="36" rx="9" fill="#a5f3fc" /><rect x="102" y="12" width="36" height="36" rx="9" fill="#cffafe" /><rect x="146" y="12" width="36" height="36" rx="9" fill="#0e7490" />
+                <rect x="14" y="58" width="36" height="36" rx="9" fill="#cffafe" /><rect x="58" y="58" width="36" height="36" rx="9" fill="#0e7490" /><rect x="102" y="58" width="36" height="36" rx="9" fill="#fff" /><rect x="146" y="58" width="36" height="36" rx="9" fill="#a5f3fc" />
+              </g>
+              <path d="m164 21 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#fbbf24" />
+            </svg>
+          </div>
+          <span class="badge">Soon</span>
+        </li>
+
+        <li class="game game--soon">
+          <h3>Blitz</h3>
+          <p>Quick-fire true or false before the time runs out.</p>
+          <div class="art" aria-hidden="true">
+            <svg viewBox="0 0 200 112" preserveAspectRatio="xMidYMid slice">
+              <rect width="200" height="112" fill="#fde68a" />
+              <circle cx="66" cy="56" r="30" fill="#10b981" /><path d="m52 56 10 10 18-20" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="140" cy="56" r="30" fill="#f43f5e" /><path d="m128 44 24 24M152 44l-24 24" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" />
+            </svg>
+          </div>
+          <span class="badge">Soon</span>
+        </li>
+      </ul>
+    }
+  }
+}

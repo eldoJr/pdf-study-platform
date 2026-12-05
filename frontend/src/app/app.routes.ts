@@ -83,6 +83,26 @@ export const routes: Routes = [
         loadComponent: () => import('./quizzes/quiz-play').then((m) => m.QuizPlay),
       },
       {
+        path: 'challenges',
+        title: 'Challenges | Lumina',
+        loadComponent: () => import('./challenges/challenges').then((m) => m.Challenges),
+      },
+      {
+        path: 'challenges/match/:id',
+        title: 'Match | Lumina',
+        loadComponent: () => import('./challenges/match').then((m) => m.Match),
+      },
+      {
+        path: 'mock-exams',
+        title: 'Mock exams | Lumina',
+        loadComponent: () => import('./mock-exams/mock-exams').then((m) => m.MockExams),
+      },
+      {
+        path: 'mock-exams/:ids',
+        title: 'Mock exam | Lumina',
+        loadComponent: () => import('./mock-exams/exam').then((m) => m.Exam),
+      },
+      {
         path: 'settings',
         title: 'Settings | Lumina',
         loadComponent: () => import('./settings/settings').then((m) => m.Settings),

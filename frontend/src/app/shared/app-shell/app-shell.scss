@@ -307,7 +307,30 @@
 }
 
 // ---- Content ----
-.content { grid-area: main; min-inline-size: 0; }
+.content { grid-area: main; position: relative; z-index: 1; min-inline-size: 0; }
+
+// Watermark: the Lumina mark twice, large and cropped by the edges of the page area.
+// One sits in the top-left corner (its lower half shows), one in the bottom-right (its upper half shows).
+.wm {
+  position: fixed;
+  inset: var(--topbar-h) 0 0 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  --mark: clamp(18rem, 34vw, 32rem);
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inline-size: var(--mark);
+    block-size: var(--mark);
+    background: url('/watermark.svg') center / contain no-repeat;
+  }
+  // Starts under the sidebar, so the sidebar covers its left part.
+  &::before { inset-block-start: calc(var(--mark) / -2); inset-inline-start: calc(var(--side-w) - var(--mark) * 0.4); }
+  &::after { inset-block-end: calc(var(--mark) / -2); inset-inline-end: 4%; }
+}
+@media (forced-colors: active) { .wm { display: none; } }
 .inner {
   inline-size: min(100% - 2 * var(--gutter-x), 68rem);
   margin-inline: auto;

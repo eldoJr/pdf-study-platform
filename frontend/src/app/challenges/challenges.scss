@@ -1,0 +1,69 @@
+:host { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.head { display: grid; gap: 0.125rem; h1 { font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.625rem); font-weight: var(--font-weight-bold); letter-spacing: -0.03em; line-height: 1.15; } }
+.lead { font-size: var(--text-sm); color: var(--color-text-muted); }
+.muted { font-size: var(--text-sm); color: var(--color-text-muted); }
+.retry { margin-inline-start: auto; border: 0; background: transparent; font-weight: var(--font-weight-semibold); color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-block-size: 2.25rem; }
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  label { font-size: var(--text-sm); color: var(--color-text-muted); }
+  select {
+    appearance: none;
+    min-block-size: 2.25rem;
+    max-inline-size: 100%;
+    padding: 0.25rem 2.5rem 0.25rem 0.875rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 1rem;
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+    &:hover { border-color: var(--color-slate-300); }
+    &:focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }
+  }
+}
+.warn { display: flex; align-items: center; gap: 0.5rem; padding: 0.625rem 0.875rem; border: 1px solid #fde68a; border-radius: var(--radius-xl); background: #fffbeb; color: #92400e; font-size: var(--text-sm); }
+.section-title { margin-block-start: 0.75rem; text-align: center; font-size: var(--text-xl); font-weight: var(--font-weight-bold); letter-spacing: var(--tracking-tight); }
+
+// ---- Activity cards ----
+.games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr)); gap: 1rem; }
+.game {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1.125rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-2xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition-base), box-shadow var(--transition-base), translate var(--transition-base);
+  h3 { font-size: var(--text-base); font-weight: var(--font-weight-semibold); }
+  p { font-size: var(--text-sm); color: var(--color-text-muted); text-wrap: pretty; }
+  &:not(.game--soon):not(.game--off):hover { border-color: var(--color-brand-400); box-shadow: var(--shadow-card-hover); }
+  &:has(.stretch:focus-visible) { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
+  @media (prefers-reduced-motion: no-preference) { &:not(.game--soon):not(.game--off):hover { translate: 0 -3px; } }
+}
+.game--soon, .game--off { .art { filter: saturate(0.55); opacity: 0.8; } }
+.game--off { opacity: 0.7; }
+.art { margin-block-start: 0.75rem; border-radius: var(--radius-xl); overflow: hidden; aspect-ratio: 200 / 112; svg { inline-size: 100%; block-size: 100%; display: block; } }
+.art--match svg { transition: scale 0.4s var(--ease-out); }
+.game:hover .art--match svg { @media (prefers-reduced-motion: no-preference) { scale: 1.05; } }
+a.stretch { position: absolute; inset: 0; border-radius: inherit; }
+.badge {
+  position: absolute;
+  inset-block-start: 1rem;
+  inset-inline-end: 1rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--radius-full);
+  background: var(--color-slate-100);
+  color: var(--color-slate-600);
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-wider);
+  text-transform: uppercase;
+  &--play { background: var(--color-primary); color: var(--color-primary-contrast); }
+}

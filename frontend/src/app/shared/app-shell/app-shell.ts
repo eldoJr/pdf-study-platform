@@ -57,8 +57,6 @@ export class AppShell {
   ];
   /** Planned sections with no page yet. Shown as disabled so the sidebar already reads complete. */
   protected readonly soonLinks: { label: string; icon: IconName }[] = [
-    { label: 'Challenges', icon: 'games' },
-    { label: 'Mock exams', icon: 'practiceTest' },
     { label: 'Worked answers', icon: 'book' },
   ];
   protected readonly createItems: { label: string; path: string; icon: IconName; query: { tab: string } }[] = [

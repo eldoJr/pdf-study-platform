@@ -1,0 +1,76 @@
+<dialog #dlg class="modal cz" aria-labelledby="cz-title" (cancel)="onCancel($event)" (close)="onClose()">
+  @switch (phase()) {
+    @case ('generating') {
+      <div class="gen" role="status">
+        <div class="gen-art" aria-hidden="true">
+          <span class="sheet sheet--1"></span>
+          <span class="sheet sheet--2"></span>
+          <span class="sheet sheet--3"><i></i><i></i><i></i></span>
+        </div>
+        <h1 id="cz-title">Generating your practice test</h1>
+        <p class="m-sub">Reading {{ pending().length === 1 ? 'your document' : pending().length + ' documents' }} and writing questions. This usually takes 10 to 30 seconds.</p>
+        <ul class="gen-docs">
+          @for (d of pending(); track d) {
+            <li><span class="spin" aria-hidden="true"></span> {{ d }}</li>
+          }
+        </ul>
+      </div>
+    }
+    @case ('error') {
+      <div class="m-head">
+        <span class="m-icon m-icon--danger"><app-icon name="alert" /></span>
+        <div class="m-title">
+          <h1 id="cz-title">We could not generate your test</h1>
+          <p class="m-sub">{{ error() ?? 'Something went wrong. Please try again.' }}</p>
+        </div>
+        <button type="button" class="m-close" aria-label="Close" (click)="close()"><app-icon name="close" /></button>
+      </div>
+      <div class="m-foot">
+        <button type="button" class="btn btn--outline btn--sm" (click)="close()">Close</button>
+        <button type="button" class="btn btn--primary btn--sm" (click)="retry.emit()"><app-icon name="refresh" /> Try again</button>
+      </div>
+    }
+    @case ('ready') {
+      <form (submit)="$event.preventDefault(); take()" novalidate>
+        <div class="cz-head">
+          <button type="button" class="m-close cz-close" aria-label="Close" (click)="close()"><app-icon name="close" /></button>
+          <span class="done-badge"><app-icon name="check" /> Your test has been generated</span>
+          <h1 id="cz-title">Customize ‘{{ title() }}’</h1>
+        </div>
+
+        <div class="cz-body">
+          <div class="row">
+            <label class="row-label" for="cz-n">Questions <span class="muted">(max {{ max() }})</span></label>
+            <input id="cz-n" class="m-input num" type="number" inputmode="numeric" min="1" [max]="max()" [value]="questions()" (input)="questions.set(num($event))" />
+          </div>
+          <div class="row">
+            <label class="row-label" for="cz-t">Timer (minutes) <span class="muted">0 for no timer</span></label>
+            <input id="cz-t" class="m-input num" type="number" inputmode="numeric" min="0" max="600" [value]="minutes()" (input)="minutes.set(num($event))" />
+          </div>
+          <div class="row">
+            <span class="row-label" id="cz-mcq-label">Multiple choice <span class="muted">{{ countMcq() }} available</span></span>
+            <label class="switch">
+              <input type="checkbox" role="switch" aria-labelledby="cz-mcq-label" [checked]="mcq()" [disabled]="!countMcq()" (change)="setType('mcq', $any($event.target).checked)" />
+              <span class="track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="row">
+            <span class="row-label" id="cz-tf-label">True or false <span class="muted">{{ countTf() }} available</span></span>
+            <label class="switch">
+              <input type="checkbox" role="switch" aria-labelledby="cz-tf-label" [checked]="tf()" [disabled]="!countTf()" (change)="setType('tf', $any($event.target).checked)" />
+              <span class="track" aria-hidden="true"></span>
+            </label>
+          </div>
+          @if (invalid(); as message) {
+            <p class="m-error" role="alert"><app-icon name="alert" /> {{ message }}</p>
+          }
+        </div>
+
+        <div class="cz-foot">
+          <button type="submit" class="btn btn--primary take" [disabled]="!!invalid()">Take this test</button>
+          <button type="button" class="bank" (click)="viewBank()">View question bank</button>
+        </div>
+      </form>
+    }
+  }
+</dialog>
