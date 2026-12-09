@@ -57,7 +57,7 @@ def index_document(db: Session, doc: Document, client: NvidiaClient, settings: O
     """Re-indexes `doc` from its stored file. Sets the final status itself."""
     settings = settings or get_settings()
     try:
-        data = storage.absolute_path(doc.stored_path).read_bytes()
+        data = storage.read(doc.stored_path)
         pages = extract_pages(data)
 
         scanned = pages_needing_ocr(pages)

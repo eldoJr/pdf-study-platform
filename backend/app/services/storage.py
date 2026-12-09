@@ -1,8 +1,12 @@
-"""Local file storage for uploaded PDFs. Swap this module for S3 or similar later."""
+"""Storage for uploaded PDFs: local disk by default, or the database (STORAGE_BACKEND=database)."""
 import uuid
 from pathlib import Path
 
 from app.core.config import get_settings
+
+
+def _use_database() -> bool:
+    return get_settings().storage_backend == "database"
 
 
 def storage_root() -> Path:
@@ -22,10 +26,42 @@ def absolute_path(relative: str) -> Path:
 
 
 def save(relative: str, data: bytes) -> None:
+    if _use_database():
+        from app.core.database import SessionLocal
+        from app.models.stored_file import StoredFile
+
+        with SessionLocal() as db:
+            db.merge(StoredFile(path=relative, data=data))
+            db.commit()
+        return
     path = absolute_path(relative)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
 
 
+def read(relative: str) -> bytes:
+    """Raises FileNotFoundError if the file is gone."""
+    if _use_database():
+        from app.core.database import SessionLocal
+        from app.models.stored_file import StoredFile
+
+        with SessionLocal() as db:
+            row = db.get(StoredFile, relative)
+            if row is None:
+                raise FileNotFoundError(relative)
+            return row.data
+    return absolute_path(relative).read_bytes()
+
+
 def delete(relative: str) -> None:
+    if _use_database():
+        from sqlalchemy import delete as sql_delete
+
+        from app.core.database import SessionLocal
+        from app.models.stored_file import StoredFile
+
+        with SessionLocal() as db:
+            db.execute(sql_delete(StoredFile).where(StoredFile.path == relative))
+            db.commit()
+        return
     absolute_path(relative).unlink(missing_ok=True)

@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -153,19 +153,23 @@ def get_document(doc_id: int, user: User = Depends(get_current_user), db: Sessio
 @router.get("/{doc_id}/file")
 def get_file(doc_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     doc = _owned(db, user, doc_id)
+    headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=0"}
     try:
-        path = storage.absolute_path(doc.stored_path)
-    except ValueError:
-        path = None
-    if path is None or not path.is_file():
+        data = storage.read(doc.stored_path)
+    except (ValueError, FileNotFoundError):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "The file for this document is missing.")
-    return FileResponse(
-        path,
+    return Response(
+        data,
         media_type="application/pdf",
-        content_disposition_type="inline",
-        filename=doc.original_filename,
-        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=0"},
+        headers={**headers, "Content-Disposition": _inline_disposition(doc.original_filename)},
     )
+
+
+def _inline_disposition(filename: str) -> str:
+    # Same header FileResponse builds: an ASCII-safe name plus a UTF-8 form for the rest.
+    from urllib.parse import quote
+
+    return f"inline; filename*=utf-8''{quote(filename)}"
 
 
 @router.post("/{doc_id}/process", response_model=DocumentOut, status_code=status.HTTP_202_ACCEPTED)

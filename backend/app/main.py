@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -17,9 +18,11 @@ async def lifespan(_: FastAPI):
     # Fine for now; switch to Alembic migrations before the schema starts changing.
     ensure_schema(engine)
     # Background tasks do not survive a restart, so anything still "processing" is stuck: let users retry it.
-    with SessionLocal() as db:
-        db.execute(update(Document).where(Document.status == PROCESSING).values(status=FAILED))
-        db.commit()
+    # Skipped on Vercel: instances start and stop all the time, and another one may be mid-task.
+    if not os.environ.get("VERCEL"):
+        with SessionLocal() as db:
+            db.execute(update(Document).where(Document.status == PROCESSING).values(status=FAILED))
+            db.commit()
     yield
 
 

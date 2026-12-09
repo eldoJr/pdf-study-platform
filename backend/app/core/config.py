@@ -1,5 +1,5 @@
 from functools import lru_cache
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -14,6 +14,9 @@ class Settings(BaseSettings):
 
     # Uploaded PDFs live under <storage_dir>/uploads/<user_id>/ (repo-level storage/ by default).
     storage_dir: str = "../storage"
+    # "local" keeps PDFs on disk. "database" keeps them in the database, for hosts without a
+    # persistent disk (Vercel). Existing local files are not migrated.
+    storage_backend: Literal["local", "database"] = "local"
     max_upload_mb: int = 25
 
     # One NVIDIA key serves embeddings, reranking, chat and OCR. Unset = AI features are off.

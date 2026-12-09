@@ -283,3 +283,16 @@ Known limits when you scale beyond one server:
 - The rate limiter is per process. With N workers, set `NVIDIA_REQUESTS_PER_MINUTE` to the cap divided by N.
 - SQLite and local disk suit one server. Use Postgres (with pgvector) and object storage for several.
 - Schema upgrades use a small add-column helper. Move to Alembic before bigger changes.
+
+## Deploying to Vercel
+
+Two Vercel projects from this repo, both linked to the same Git repository.
+
+1. **API**: Root Directory `backend`. Vercel detects FastAPI from `app/main.py`. Environment variables:
+   `SECRET_KEY` (32+ characters), `DATABASE_URL` (Postgres, e.g. Neon), `STORAGE_BACKEND=database`,
+   `COOKIE_SECURE=true`, `MAX_UPLOAD_MB=4`, `NVIDIA_API_KEY`.
+2. **Web**: Root Directory `frontend`. Before deploying, replace `YOUR-BACKEND-HOST` in `frontend/vercel.json`
+   with the API project's domain. The `/api/*` rewrite keeps the browser on one origin, so cookies work.
+
+Limits on Vercel: request bodies are capped at 4.5 MB (so PDF uploads must be smaller), and document
+processing runs after the response with a 300 second limit, so very large scanned PDFs may fail and need a retry.
