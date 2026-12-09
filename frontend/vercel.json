@@ -5,7 +5,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist/frontend/browser",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://YOUR-BACKEND-HOST/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://study-platform-sii1.onrender.com/api/:path*" },
     { "source": "/((?!api/|pdfjs/|.*\\..*).*)", "destination": "/index.html" }
   ]
 }

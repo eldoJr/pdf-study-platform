@@ -291,7 +291,7 @@ Two Vercel projects from this repo, both linked to the same Git repository.
 1. **API**: Root Directory `backend`. Vercel detects FastAPI from `app/main.py`. Environment variables:
    `SECRET_KEY` (32+ characters), `DATABASE_URL` (Postgres, e.g. Neon), `STORAGE_BACKEND=database`,
    `COOKIE_SECURE=true`, `MAX_UPLOAD_MB=4`, `NVIDIA_API_KEY`.
-2. **Web**: Root Directory `frontend`. Before deploying, replace `YOUR-BACKEND-HOST` in `frontend/vercel.json`
+2. **Web**: Root Directory `frontend`. Before deploying, set the backend URL in `frontend/vercel.json` (the `/api` rewrite)
    with the API project's domain. The `/api/*` rewrite keeps the browser on one origin, so cookies work.
 
 Limits on Vercel: request bodies are capped at 4.5 MB (so PDF uploads must be smaller), and document
